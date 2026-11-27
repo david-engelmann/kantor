@@ -5,6 +5,23 @@
 //! `lambda > 0` (or hard `budget_tokens` via Lagrangian binary search), applying depth-law
 //! multi-hop gain discounting, KV-cache prefix discounts, untrusted-source surcharges,
 //! context-rot decay, prefix-stable topological ordering, and write-side amortization.
+//!
+//! # Quickstart
+//!
+//! ```rust
+//! use kantor::{ContextAtom, ContextCompiler, TrustTier};
+//!
+//! let compiler = ContextCompiler::new(0.01, 0.1, 1.5, Some(3600), 1.2).unwrap();
+//! let atoms = vec![
+//!     ContextAtom::new("sys", 400, 3.0, 0, 1.0, Some("system".into()), true, TrustTier::Trusted, vec![]).unwrap(),
+//!     ContextAtom::new("hop1", 150, 8.0, 1, 2.5, None, false, TrustTier::Internal, vec!["sys".into()]).unwrap(),
+//! ];
+//! let packet = compiler.compile(&atoms, Some(4000)).unwrap();
+//! assert_eq!(packet.selected_ids, vec!["sys", "hop1"]);
+//!
+//! let write_dec = compiler.should_write(120, 6.0, 1.2, 0.1).unwrap();
+//! assert!(write_dec.approved);
+//! ```
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashMap};

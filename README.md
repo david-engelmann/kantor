@@ -1,61 +1,159 @@
+<div align="center">
+
+![kantor — Shadow-Price Context & Graph Compiler](./assets/banner.jpg)
+
 # kantor
 
-Write–read shadow-price context and knowledge-graph prompt compiler in pure Rust (`kantor`) with Python bindings (`PyO3` + `maturin`).
+**Shadow-priced, dependency-closed context compilation and memory write amortization for multi-hop agent RAG.**
 
-## Mathematical Model
+[![Crates.io](https://img.shields.io/crates/v/kantor.svg?style=flat-square&logo=rust)](https://crates.io/crates/kantor)
+[![PyPI](https://img.shields.io/pypi/v/kantor.svg?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/kantor/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/kantor/)
+[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/kantor/src/lib.rs)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
 
-Each candidate `ContextAtom` $a$ carries token length $a.\text{tokens}$, nominal expected gain $a.\text{expected\_gain}$, graph hop depth $d_a$, branching factor $b_a$, prefix-cache flags, provenance tier (`Trusted`, `Internal`, `ExternalUntrusted`), and structural `dependencies`.
+[**Quickstart**](#quickstart) · [**Money Shot & Benchmarks**](#benchmark-50-three-hop-knowledge-graph-workloads) · [**Mathematical Spec**](#mathematical-specification) · [**API Reference**](#api-reference) · [**Agent Economics Suite**](#the-agent-economics-suite)
 
-1. **Effective Token Cost & Depth-Law Gain:**
-   $$\operatorname{eff\_tokens}(a) = a.\text{tokens} \cdot \begin{cases} \delta_{\text{cache}} & a.\text{is\_cached\_prefix} \\ 1.0 & \text{otherwise} \end{cases} \cdot \begin{cases} \sigma_{\text{untrusted}} & \text{ExternalUntrusted} \\ 1.0 & \text{otherwise} \end{cases}$$
-   $$\operatorname{adj\_gain}(a) = \frac{a.\text{expected\_gain}}{b_a^{d_a}}$$
+</div>
 
-2. **Context-Rot Multiplier at Cumulative Raw Tokens $T$:**
-   $$m_{\text{rot}}(T) = \begin{cases} 1.0 & T_{\text{rot}} \text{ is None or } T \le T_{\text{rot}} \\ \exp\!\left(-r \cdot \frac{T - T_{\text{rot}}}{T_{\text{rot}}}\right) & T > T_{\text{rot}} \end{cases}$$
+---
 
-3. **Dependency-Closed Lagrangian Compilation & Prefix-Stable Ordering:**
-   - Missing or cyclic dependencies are rejected with typed errors (`ValueError` in Python).
-   - At cumulative raw tokens $T$, each unselected atom's minimal unselected ancestor closure $C$ has marginal density $\rho(C) = \frac{\sum_{a \in C} \operatorname{adj\_gain}(a) \cdot m_{\text{rot}}(T)}{\sum_{a \in C} \operatorname{eff\_tokens}(a)}$.
-   - Closures are admitted greedily while $\rho(C) \ge \lambda$; when `budget_tokens` binds, `kantor` binary-searches $\lambda^* \ge \lambda$ to find the tightest shadow price fitting within `budget_tokens`.
-   - Selected `is_cached_prefix = true` atoms are emitted strictly first (grouped stably by `cache_prefix_group`, then topological order), followed by uncached atoms in topological order.
+## Why `kantor` Exists
 
-4. **Write-Side Amortization (`should_write`):**
-   $$\operatorname{PV}_{\text{reads}} = \begin{cases} R \cdot g_{\text{read}} & d = 0 \\ g_{\text{read}} \frac{1 - (1 - d)^R}{d} & d > 0 \end{cases}, \qquad \text{approve iff } \operatorname{PV}_{\text{reads}} - \lambda \cdot w_{\text{tokens}} > 0$$
+Naive cosine-similarity Top-$K$ retrieval prices every token at $1.0$ and treats chunks as independent bags of text. On real multi-hop knowledge graphs and agent workspaces, Top-$K$ fails in four ways simultaneously:
+1. **Orphaned Graph Leaves:** Admits high-similarity 3-hop leaves while dropping the 1-hop schema and 2-hop entity ancestors needed to interpret them.
+2. **KV-Cache Thrash:** Interleaves dynamic retrieved chunks ahead of cached system/schema prefixes, destroying 90% KV-cache discounts.
+3. **Unpriced Fan-Out & Context Rot:** Fails to discount multi-hop branching dilution ($b^d$) or long-context attention decay past $T_{\text{rot}}$.
+4. **Prompt Spam & Memory Bloat:** Admits untrusted external web chunks at the same price as trusted context and writes ephemeral notes into long-term memory without checking read amortization.
 
-## Usage
+Named after Leonid **Kantorovich**'s duality and *shadow prices*, `kantor` compiles dependency-closed ancestor sets against a token shadow price $\lambda$ (or binary-searched Lagrangian multiplier $\lambda^*$ under a hard token budget), emits cached prefix groups strictly first in topological order, penalizes `ExternalUntrusted` distractors, and gates memory writes via discounted read NPV (`should_write`).
 
-### Rust
+![kantor 3-hop context compilation money shot](./assets/money-shot.svg)
 
-```rust
-use kantor::{ContextAtom, ContextCompiler, TrustTier};
+---
 
-let compiler = ContextCompiler::new(0.01, 0.1, 1.5, Some(3600), 1.2)?;
-let atoms = vec![
-    ContextAtom::new("sys", 400, 3.0, 0, 1.0, Some("system".into()), true, TrustTier::Trusted, vec![])?,
-    ContextAtom::new("hop1", 150, 8.0, 1, 2.5, None, false, TrustTier::Internal, vec!["sys".into()])?,
-];
-let packet = compiler.compile(&atoms, Some(4000))?;
-let write_dec = compiler.should_write(120, 6.0, 1.2, 0.1)?;
+## Live Terminal Session
+
+![kantor live terminal session](./assets/demo.svg)
+
+---
+
+## Installation
+
+### Python (`PyPI` — prebuilt `abi3` wheels)
+
+```bash
+pip install kantor
+# or with uv:
+uv add kantor
 ```
+
+### Rust (`crates.io` — zero Python dependencies)
+
+```bash
+cargo add kantor
+```
+
+---
+
+## Quickstart
 
 ### Python
 
 ```python
 from kantor import ContextAtom, ContextCompiler, TrustTier
 
-compiler = ContextCompiler(shadow_price=0.01, cache_discount=0.1, untrusted_surcharge=1.5)
+compiler = ContextCompiler(
+    shadow_price=0.0085,
+    cache_discount=0.10,
+    untrusted_surcharge=1.60,
+    rot_threshold=3_600,
+    rot_rate=1.20,
+)
+
 atoms = [
-    ContextAtom("sys", tokens=400, expected_gain=3.0, cache_prefix_group="system", is_cached_prefix=True),
-    ContextAtom("hop1", tokens=150, expected_gain=8.0, hop_depth=1, branching_factor=2.5,
-                trust_tier=TrustTier.Internal, dependencies=["sys"]),
+    ContextAtom("sys_core", tokens=600, expected_gain=4.5,
+                cache_prefix_group="system", is_cached_prefix=True, trust_tier=TrustTier.Trusted),
+    ContextAtom("kg_schema", tokens=500, expected_gain=3.8,
+                cache_prefix_group="schema", is_cached_prefix=True, dependencies=["sys_core"]),
+    ContextAtom("hop1_entity", tokens=160, expected_gain=9.0,
+                hop_depth=1, branching_factor=3.2, trust_tier=TrustTier.Internal, dependencies=["kg_schema"]),
+    ContextAtom("web_distractor", tokens=280, expected_gain=14.0,
+                hop_depth=2, branching_factor=3.2, trust_tier=TrustTier.ExternalUntrusted),
 ]
-packet = compiler.compile(atoms, budget_tokens=4000)
-write_dec = compiler.should_write(write_tokens=120, expected_reads=6, gain_per_read=1.2, decay_rate=0.1)
+
+packet = compiler.compile(atoms, budget_tokens=4_000)
+print(packet.selected_ids, packet.effective_tokens, packet.dropped)
+
+# Write-side memory amortization gate
+decision = compiler.should_write(write_tokens=120, expected_reads=6, gain_per_read=1.2, decay_rate=0.10)
+assert decision.approved
 ```
 
-## Benchmark (`benchmarks/bench_depth_law.py`)
+### Rust
 
-Measured across 50 synthetic 3-hop knowledge-graph retrieval workloads (cached system/schema prefixes, branching factor $3.2$, and 12 untrusted noisy distractors per workload under a 4,000-token budget):
+```rust
+use kantor::{ContextAtom, ContextCompiler, TrustTier};
+
+fn main() -> Result<(), kantor::KantorError> {
+    let compiler = ContextCompiler::new(0.01, 0.1, 1.5, Some(3600), 1.2)?;
+    let atoms = vec![
+        ContextAtom::new("sys", 400, 3.0, 0, 1.0, Some("system".into()), true, TrustTier::Trusted, vec![])?,
+        ContextAtom::new("hop1", 150, 8.0, 1, 2.5, None, false, TrustTier::Internal, vec!["sys".into()])?,
+    ];
+    let packet = compiler.compile(&atoms, Some(4000))?;
+    assert_eq!(packet.selected_ids, vec!["sys", "hop1"]);
+    Ok(())
+}
+```
+
+---
+
+## Architecture & Compilation Pipeline
+
+```mermaid
+flowchart LR
+    A["Candidate ContextAtoms<br/>+ DAG Dependencies"] --> V["3-Color DFS Validation<br/>Reject Missing / Cyclic Deps"]
+    V --> S["Marginal Closure Density ρ(C)<br/>Depth b^d · KV Discount · Rot m_rot(T)"]
+    S --> L{"Budget B Binds?"}
+    L -->|"No"| G["Admit Closures ρ(C) ≥ λ"]
+    L -->|"Yes"| BS["Binary Search λ* ≥ λ<br/>Tightest Fit ≤ B"]
+    G --> ORD["Prefix-Stable Topo Emit<br/>1. Cached Groups → 2. Uncached DAG"]
+    BS --> ORD
+```
+
+---
+
+## Mathematical Specification
+
+1. **Effective Token Cost & Depth-Law Gain:**
+   $$\operatorname{eff\_tokens}(a) = a.\text{tokens} \cdot \begin{cases} \delta_{\text{cache}} & a.\text{is\_cached\_prefix} \\ 1.0 & \text{otherwise} \end{cases} \cdot \begin{cases} \sigma_{\text{untrusted}} & \text{ExternalUntrusted} \\ 1.0 & \text{otherwise} \end{cases}$$
+   $$\operatorname{adj\_gain}(a) = \frac{a.\text{expected\_gain}}{b_a^{d_a}}$$
+2. **Context-Rot Decay at Cumulative Raw Tokens $T$:**
+   $$m_{\text{rot}}(T) = \begin{cases} 1.0 & T_{\text{rot}} \text{ is None or } T \le T_{\text{rot}} \\ \exp\!\left(-r \cdot \frac{T - T_{\text{rot}}}{T_{\text{rot}}}\right) & T > T_{\text{rot}} \end{cases}$$
+3. **Dependency-Closed Lagrangian Selection:**
+   Each unselected atom's minimal unselected ancestor closure $C$ is scored by $\rho(C) = \frac{\sum_{a \in C} \operatorname{adj\_gain}(a) m_{\text{rot}}(T)}{\sum_{a \in C} \operatorname{eff\_tokens}(a)}$. When `budget_tokens` binds, `kantor` runs 64-step binary search for the tightest $\lambda^* \ge \lambda$ fitting within `budget_tokens`, classifying excluded items into `DropReason::{BelowShadowPrice, ContextRot, BudgetExceeded}`.
+4. **Write-Side Amortization (`should_write`):**
+   $$\operatorname{PV}_{\text{reads}} = \begin{cases} R \cdot g_{\text{read}} & d = 0 \\ g_{\text{read}} \frac{1 - (1 - d)^R}{d} & d > 0 \end{cases}, \qquad \text{approve iff } \operatorname{PV}_{\text{reads}} - \lambda \cdot w_{\text{tokens}} > 0$$
+
+---
+
+## API Reference
+
+| Type / Method | Signature | Description |
+| :--- | :--- | :--- |
+| `TrustTier` | `Trusted \| Internal \| ExternalUntrusted` | Source provenance tier determining untrusted token surcharges. |
+| `DropReason` | `BelowShadowPrice \| ContextRot \| BudgetExceeded` | Counterfactual exclusion reason for dropped atoms. |
+| `ContextAtom` | `(id, tokens, expected_gain, hop_depth=0, branching_factor=1.0, cache_prefix_group=None, is_cached_prefix=False, trust_tier=Trusted, dependencies=None)` | Candidate context unit with structural dependencies. |
+| `ContextCompiler` | `(shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0)` | Shadow-price & Lagrangian prompt compiler. |
+| `compiler.compile` | `(atoms, budget_tokens=None) -> CompiledPacket` | Returns `selected_ids`, `dropped`, `raw_tokens`, `effective_tokens`, `cache_savings_tokens`, `total_utility`, `implied_lambda`. |
+| `compiler.should_write` | `(write_tokens, expected_reads, gain_per_read, decay_rate=0.0) -> WriteDecision` | Evaluates discounted multi-read NPV against write shadow cost. |
+
+---
+
+## Benchmark: 50 Three-Hop Knowledge-Graph Workloads
+
+Reproduce locally with `./.venv/bin/python benchmarks/bench_depth_law.py`:
 
 ```text
 kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)
@@ -69,6 +167,20 @@ Full 3-Hop Dump              13401.3        14416.5          43.752             
 ----------------------------------------------------------------------------------------
 ```
 
+---
+
+## The Agent Economics Suite
+
+| Library | Mechanism | Production Problem Solved |
+| :--- | :--- | :--- |
+| [**`assize`**](https://github.com/david-engelmann/assize) | Costly State Verification & Spot Audits | Routes actions across inspection tiers and catches deceptive high-score tails (`-75.0%` cost vs. static cutoffs). |
+| [**`ville`**](https://github.com/david-engelmann/ville) | Anytime-Valid Betting E-Processes | Continuous sequential evals & drift detection without peeking inflation (`-63.6%` samples, valid $\alpha \le 5\%$). |
+| [**`brierbook`**](https://github.com/david-engelmann/brierbook) | Correlation-Discounted LMSR & Truth Serum | Discounts correlated LLM judge clones and rewards calibrated minority experts (`82.2%` vs. `63.0%` majority vote). |
+| **`kantor`** *(this repo)* | Shadow-Price Context & Graph Compiler | Compiles dependency-closed 3-hop prompts with KV-cache & untrusted surcharges (`99.2%` utility at `18.7%` eff. cost). |
+| [**`deror`**](https://github.com/david-engelmann/deror) | Karma Clearinghouse & Deadlock Netting | Non-monetary Gale-Shapley allocation, Tarjan/Johnson cycle netting & Jubilee (`1.0 ep` urgent p99, `0` lockouts). |
+
+---
+
 ## License
 
-MIT License — Copyright (c) 2026 David Engelmann.
+MIT License — Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).

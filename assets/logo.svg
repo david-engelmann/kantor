@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="kantor logo">
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#0B0F17" stroke="#1E293B" stroke-width="2"/>
+  <rect x="26" y="26" width="76" height="22" rx="5" fill="#F59E0B" fill-opacity="0.25" stroke="#F59E0B" stroke-width="2.2"/>
+  <line x1="46" y1="48" x2="40" y2="70" stroke="#38BDF8" stroke-width="2.5"/>
+  <line x1="82" y1="48" x2="72" y2="70" stroke="#38BDF8" stroke-width="2.5"/>
+  <line x1="82" y1="48" x2="96" y2="92" stroke="#475569" stroke-width="1.8" stroke-dasharray="3,3"/>
+  <circle cx="40" cy="74" r="8" fill="#38BDF8"/>
+  <circle cx="72" cy="74" r="8" fill="#38BDF8"/>
+  <circle cx="96" cy="96" r="6" fill="#EF4444" fill-opacity="0.5"/>
+  <line x1="22" y1="86" x2="106" y2="86" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="5,4"/>
+</svg>
