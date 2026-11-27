@@ -1,17 +1,24 @@
 from __future__ import annotations
 
 import math
+import pickle
 import pytest
 
 import kantor
-from kantor import ContextAtom, ContextCompiler, DropReason, TrustTier
+from kantor import (
+    CompactionPlan,
+    ContextAtom,
+    ContextCompiler,
+    DropReason,
+    MemoryEntry,
+    TrustTier,
+)
 
 
 def test_prefix_stable_ordering_and_dependency_closure() -> None:
     compiler = ContextCompiler(shadow_price=0.01, cache_discount=0.1, untrusted_surcharge=1.5)
 
     atoms = [
-        # Uncached multi-hop leaf that depends on uncached hop-1 + cached schema
         ContextAtom(
             "hop2_fact",
             tokens=120,
@@ -22,7 +29,6 @@ def test_prefix_stable_ordering_and_dependency_closure() -> None:
             trust_tier=TrustTier.Internal,
             dependencies=["hop1_entity", "schema_v1"],
         ),
-        # Low-gain prerequisite pulled in by high-gain child closure!
         ContextAtom(
             "hop1_entity",
             tokens=80,
@@ -58,7 +64,6 @@ def test_prefix_stable_ordering_and_dependency_closure() -> None:
             is_cached_prefix=True,
             trust_tier=TrustTier.Trusted,
         ),
-        # Untrusted distractor below shadow price
         ContextAtom(
             "web_spam",
             tokens=200,
@@ -73,7 +78,6 @@ def test_prefix_stable_ordering_and_dependency_closure() -> None:
     pkt = compiler.compile(atoms)
     id_map = {a.id: a for a in atoms}
 
-    # 1. All selected cached prefixes strictly precede all selected uncached atoms.
     cached_flags = [id_map[aid].is_cached_prefix for aid in pkt.selected_ids]
     seen_uncached = False
     for is_cached in cached_flags:
@@ -82,7 +86,6 @@ def test_prefix_stable_ordering_and_dependency_closure() -> None:
         else:
             assert not seen_uncached, f"Cached atom appeared after uncached: {pkt.selected_ids}"
 
-    # 2. Dependency closure + topological order invariant.
     pos = {aid: i for i, aid in enumerate(pkt.selected_ids)}
     for aid in pkt.selected_ids:
         atom = id_map[aid]
@@ -92,9 +95,53 @@ def test_prefix_stable_ordering_and_dependency_closure() -> None:
             if not atom.is_cached_prefix or dep_atom.cache_prefix_group == atom.cache_prefix_group:
                 assert pos[dep] < pos[aid], f"Dependency {dep} appeared after {aid}"
 
-    # 3. Untrusted low-density distractor was dropped.
     assert "web_spam" in pkt.dropped
     assert pkt.dropped["web_spam"] == DropReason.BelowShadowPrice
+
+
+def test_picard_min_cut_shared_root_synergy_and_batch_compile() -> None:
+    compiler = ContextCompiler(shadow_price=0.02, cache_discount=0.1, untrusted_surcharge=1.5)
+    atoms = [ContextAtom("shared_schema", tokens=600, expected_gain=0.0)]
+    for k in range(5):
+        atoms.append(
+            ContextAtom(
+                f"leaf_{k}",
+                tokens=20,
+                expected_gain=4.0,
+                dependencies=["shared_schema"],
+            )
+        )
+
+    pkt = compiler.compile(atoms)
+    assert len(pkt.selected_ids) == 6
+    assert pkt.selected_ids[0] == "shared_schema"
+    assert pkt.raw_tokens == 700
+    assert math.isclose(pkt.total_utility, 20.0, abs_tol=1e-9)
+
+    batch = compiler.compile_batch([atoms, atoms[:2]], budget_tokens=800)
+    assert len(batch) == 2
+    assert batch[0].raw_tokens == 700
+    # With only 1 leaf (4.0 / 620 < 0.02), closure is unprofitable and empty!
+    assert batch[1].raw_tokens == 0
+
+
+def test_memory_compaction_and_pickle_roundtrip() -> None:
+    compiler = ContextCompiler(shadow_price=0.03)
+    entries = [
+        MemoryEntry("high_pv", tokens=100, expected_reads=10.0, gain_per_read=1.0, decay_rate=0.0),
+        MemoryEntry("med_pv", tokens=100, expected_reads=5.0, gain_per_read=1.0, decay_rate=0.0),
+        MemoryEntry("low_pv", tokens=100, expected_reads=1.0, gain_per_read=1.0, decay_rate=0.0),
+    ]
+    plan: CompactionPlan = compiler.compact_memory(entries, capacity_tokens=150)
+    assert plan.retained_ids == ["high_pv"]
+    assert plan.evicted_ids == ["med_pv", "low_pv"]
+    assert plan.used_tokens == 100
+    assert plan.implied_lambda >= 0.05
+
+    restored = pickle.loads(pickle.dumps(compiler))
+    assert restored.shadow_price == compiler.shadow_price
+    with pytest.raises(ValueError):
+        ContextCompiler.from_bytes(b"bad")
 
 
 def test_budget_cap_and_context_rot_cutoff() -> None:
@@ -108,7 +155,6 @@ def test_budget_cap_and_context_rot_cutoff() -> None:
     atoms = [
         ContextAtom("c1", tokens=200, expected_gain=14.0),
         ContextAtom("c2", tokens=200, expected_gain=10.0),
-        # Unrotted density = 5.0 / 200 = 0.025 >= 0.02, but at T=400 (>300), m_rot = exp(-2 * 100/300) = 0.5134 => 0.0128 < 0.02
         ContextAtom("c3", tokens=200, expected_gain=5.0),
     ]
 
@@ -116,7 +162,6 @@ def test_budget_cap_and_context_rot_cutoff() -> None:
     assert pkt_rot.selected_ids == ["c1", "c2"]
     assert pkt_rot.dropped["c3"] == DropReason.ContextRot
 
-    # Hard budget cap strictly respected via Lagrangian binary search
     pkt_budget = compiler.compile(atoms, budget_tokens=250)
     assert pkt_budget.raw_tokens <= 250
     assert pkt_budget.selected_ids == ["c1"]
@@ -127,14 +172,12 @@ def test_budget_cap_and_context_rot_cutoff() -> None:
 def test_write_amortization_d_zero_and_positive() -> None:
     compiler = ContextCompiler(shadow_price=0.04)
 
-    # d = 0: PV = R * g_read = 5 * 1.0 = 5.0 vs cost 0.04 * 100 = 4.0 => approved
     d0 = compiler.should_write(write_tokens=100, expected_reads=5, gain_per_read=1.0, decay_rate=0.0)
     assert d0.approved is True
     assert bool(d0) is True
     assert math.isclose(d0.pv_reads, 5.0, rel_tol=0.0, abs_tol=1e-12)
     assert math.isclose(d0.write_cost, 4.0, rel_tol=0.0, abs_tol=1e-12)
 
-    # d = 0.25: PV = 1.0 * (1 - 0.75^5) / 0.25 = 4 * (1 - 0.2373046875) = 3.05078125 < 4.0 => rejected
     d_pos = compiler.should_write(
         write_tokens=100, expected_reads=5, gain_per_read=1.0, decay_rate=0.25
     )
@@ -178,7 +221,6 @@ def test_missing_cyclic_and_invalid_inputs_raise_value_error() -> None:
 
 
 def test_enum_hashing_string_tiers_and_empty_compile() -> None:
-    # TrustTier and DropReason must be hashable (usable in sets and dict keys)
     tier_set = {TrustTier.Trusted, TrustTier.Internal, TrustTier.ExternalUntrusted}
     reason_set = {DropReason.BelowShadowPrice, DropReason.ContextRot, DropReason.BudgetExceeded}
     assert len(tier_set) == 3
@@ -192,17 +234,18 @@ def test_enum_hashing_string_tiers_and_empty_compile() -> None:
     a_str = ContextAtom("x", tokens=100, expected_gain=5.0, trust_tier="external_untrusted")
     assert a_enum.trust_tier == a_str.trust_tier == TrustTier.ExternalUntrusted
 
-    # Full decay d = 1.0 saturates PV at a single read g_read
     w = compiler.should_write(write_tokens=50, expected_reads=10.0, gain_per_read=2.0, decay_rate=1.0)
     assert math.isclose(w.pv_reads, 2.0, rel_tol=0.0, abs_tol=1e-12)
 
 
 def test_public_exports() -> None:
     assert set(kantor.__all__) == {
+        "CompactionPlan",
         "CompiledPacket",
         "ContextAtom",
         "ContextCompiler",
         "DropReason",
+        "MemoryEntry",
         "TrustTier",
         "WriteDecision",
     }

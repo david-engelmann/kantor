@@ -114,10 +114,10 @@ fn main() -> Result<(), kantor::KantorError> {
 ```mermaid
 flowchart LR
     A["Candidate ContextAtoms<br/>+ DAG Dependencies"] --> V["3-Color DFS Validation<br/>Reject Missing / Cyclic Deps"]
-    V --> S["Marginal Closure Density ρ(C)<br/>Depth b^d · KV Discount · Rot m_rot(T)"]
+    V --> S["Picard Dinic s-t Min-Cut<br/>Depth b^d · KV Discount · Rot m_rot(T)"]
     S --> L{"Budget B Binds?"}
-    L -->|"No"| G["Admit Closures ρ(C) ≥ λ"]
-    L -->|"Yes"| BS["Binary Search λ* ≥ λ<br/>Tightest Fit ≤ B"]
+    L -->|"No"| G["Optimal Closure C*(λ)"]
+    L -->|"Yes"| BS["Parametric Search λ* ≥ λ<br/> + Residual Fill ≤ B"]
     G --> ORD["Prefix-Stable Topo Emit<br/>1. Cached Groups → 2. Uncached DAG"]
     BS --> ORD
 ```
@@ -131,8 +131,8 @@ flowchart LR
    $$\operatorname{adj\_gain}(a) = \frac{a.\text{expected\_gain}}{b_a^{d_a}}$$
 2. **Context-Rot Decay at Cumulative Raw Tokens $T$:**
    $$m_{\text{rot}}(T) = \begin{cases} 1.0 & T_{\text{rot}} \text{ is None or } T \le T_{\text{rot}} \\ \exp\!\left(-r \cdot \frac{T - T_{\text{rot}}}{T_{\text{rot}}}\right) & T > T_{\text{rot}} \end{cases}$$
-3. **Dependency-Closed Lagrangian Selection:**
-   Each unselected atom's minimal unselected ancestor closure $C$ is scored by $\rho(C) = \frac{\sum_{a \in C} \operatorname{adj\_gain}(a) m_{\text{rot}}(T)}{\sum_{a \in C} \operatorname{eff\_tokens}(a)}$. When `budget_tokens` binds, `kantor` runs 64-step binary search for the tightest $\lambda^* \ge \lambda$ fitting within `budget_tokens`, classifying excluded items into `DropReason::{BelowShadowPrice, ContextRot, BudgetExceeded}`.
+3. **Exact Picard Maximum-Weight Closure & Lagrangian Selection:**
+   Maximizing $\sum_{a \in C} (\operatorname{adj\_gain}(a) - \lambda \cdot \operatorname{eff\_tokens}(a))$ over all dependency-closed subsets $C \subseteq V$ reduces via Picard (1976) to exact polynomial-time $s$-$t$ min-cut (Dinic's algorithm), capturing shared-root synergy across multi-leaf subgraphs. When `budget_tokens` binds, `kantor` pairs 28-step parametric Lagrangian bisection for $\lambda^* \ge \lambda$ with $O(1)$-amortized descendant residual fill and context-rot filtering, classifying excluded items into `DropReason::{BelowShadowPrice, ContextRot, BudgetExceeded}`.
 4. **Write-Side Amortization (`should_write`):**
    $$\operatorname{PV}_{\text{reads}} = \begin{cases} R \cdot g_{\text{read}} & d = 0 \\ g_{\text{read}} \frac{1 - (1 - d)^R}{d} & d > 0 \end{cases}, \qquad \text{approve iff } \operatorname{PV}_{\text{reads}} - \lambda \cdot w_{\text{tokens}} > 0$$
 
@@ -145,9 +145,10 @@ flowchart LR
 | `TrustTier` | `Trusted \| Internal \| ExternalUntrusted` | Source provenance tier determining untrusted token surcharges. |
 | `DropReason` | `BelowShadowPrice \| ContextRot \| BudgetExceeded` | Counterfactual exclusion reason for dropped atoms. |
 | `ContextAtom` | `(id, tokens, expected_gain, hop_depth=0, branching_factor=1.0, cache_prefix_group=None, is_cached_prefix=False, trust_tier=Trusted, dependencies=None)` | Candidate context unit with structural dependencies. |
-| `ContextCompiler` | `(shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0)` | Shadow-price & Lagrangian prompt compiler. |
-| `compiler.compile` | `(atoms, budget_tokens=None) -> CompiledPacket` | Returns `selected_ids`, `dropped`, `raw_tokens`, `effective_tokens`, `cache_savings_tokens`, `total_utility`, `implied_lambda`. |
+| `ContextCompiler` | `(shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0)` | Exact Picard Dinic $s$-$t$ min-cut + Lagrangian prompt & memory compiler (`pickle`-able). |
+| `compiler.compile` / `compile_batch` | `(atoms \| workloads, budget_tokens=None) -> CompiledPacket \| list` | Returns `selected_ids`, `dropped`, `raw_tokens`, `effective_tokens`, `cache_savings_tokens`, `total_utility`, `implied_lambda`. |
 | `compiler.should_write` | `(write_tokens, expected_reads, gain_per_read, decay_rate=0.0) -> WriteDecision` | Evaluates discounted multi-read NPV against write shadow cost. |
+| `compiler.compact_memory` | `(entries, capacity_tokens=None) -> CompactionPlan` | Shadow-priced retention & eviction across `MemoryEntry` items under a long-term memory cap. |
 
 ---
 
@@ -157,11 +158,11 @@ Reproduce locally with `./.venv/bin/python benchmarks/bench_depth_law.py`:
 
 ```text
 kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)
-Runtime: 35.84 ms
+Runtime: 25.75 ms
 ----------------------------------------------------------------------------------------
 Compiler                 Avg Raw Tok   Avg Eff Cost   Retained Util      Untrusted Rej
 ----------------------------------------------------------------------------------------
-kantor (Lagrangian)           3681.1         2691.1          43.408             100.0%
+kantor (Lagrangian)           3730.0         2740.0          43.884             100.0%
 Naive Top-K (<=4k)            3943.8         4218.0          15.155              84.3%
 Full 3-Hop Dump              13401.3        14416.5          43.752               0.0%
 ----------------------------------------------------------------------------------------
@@ -176,7 +177,7 @@ Full 3-Hop Dump              13401.3        14416.5          43.752             
 | [**`assize`**](https://github.com/david-engelmann/assize) | Costly State Verification & Spot Audits | Routes actions across inspection tiers and catches deceptive high-score tails (`-75.0%` cost vs. static cutoffs). |
 | [**`ville`**](https://github.com/david-engelmann/ville) | Anytime-Valid Betting E-Processes | Continuous sequential evals & drift detection without peeking inflation (`-63.6%` samples, valid $\alpha \le 5\%$). |
 | [**`brierbook`**](https://github.com/david-engelmann/brierbook) | Correlation-Discounted LMSR & Truth Serum | Discounts correlated LLM judge clones and rewards calibrated minority experts (`82.2%` vs. `63.0%` majority vote). |
-| **`kantor`** *(this repo)* | Shadow-Price Context & Graph Compiler | Compiles dependency-closed 3-hop prompts with KV-cache & untrusted surcharges (`99.2%` utility at `18.7%` eff. cost). |
+| **`kantor`** *(this repo)* | Shadow-Price Context & Graph Compiler | Compiles dependency-closed 3-hop prompts with KV-cache & untrusted surcharges (`100.3%` utility at `19.0%` eff. cost). |
 | [**`deror`**](https://github.com/david-engelmann/deror) | Karma Clearinghouse & Deadlock Netting | Non-monetary Gale-Shapley allocation, Tarjan/Johnson cycle netting & Jubilee (`1.0 ep` urgent p99, `0` lockouts). |
 
 ---

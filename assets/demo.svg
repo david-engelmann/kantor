@@ -50,10 +50,10 @@
     <text x="28" y="126" fill="#334155" class="mono l1">----------------------------------------------------------------------------------------</text>
     <text x="28" y="148" fill="#CBD5E1" class="mono l2">Compiler                 Avg Raw Tok   Avg Eff Cost   Retained Util      Untrusted Rej</text>
     <text x="28" y="170" fill="#334155" class="mono l3">----------------------------------------------------------------------------------------</text>
-    <text x="28" y="192" fill="#FBBF24" class="mono l4">kantor (Lagrangian)           3681.1         2691.1          43.408             100.0%</text>
+    <text x="28" y="192" fill="#FBBF24" class="mono l4">kantor (Lagrangian)           3730.0         2740.0          43.884             100.0%</text>
     <text x="28" y="214" fill="#F87171" class="mono l5">Naive Top-K (&lt;=4k)            3943.8         4218.0          15.155              84.3%</text>
     <text x="28" y="236" fill="#94A3B8" class="mono l6">Full 3-Hop Dump              13401.3        14416.5          43.752               0.0%</text>
     <text x="28" y="258" fill="#334155" class="mono l7">----------------------------------------------------------------------------------------</text>
-    <text x="28" y="280" fill="#6EE7B7" class="mono l8">✓ 99.2% utility at 18.7% effective cost &amp; 100% spam rejected (35.84 ms)</text>
+    <text x="28" y="280" fill="#6EE7B7" class="mono l8">✓ 100.3% utility at 19.0% effective cost &amp; 100% spam rejected (25.75 ms)</text>
   </g>
 </svg>

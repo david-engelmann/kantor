@@ -194,6 +194,7 @@ def main() -> None:
     )
 
     n_workloads = 50
+    workloads = [build_workload(q) for q in range(n_workloads)]
     totals = {
         "kantor": [0.0, 0.0, 0.0, 0, 0],
         "naive_topk": [0.0, 0.0, 0.0, 0, 0],
@@ -201,11 +202,8 @@ def main() -> None:
     }
 
     t0 = time.perf_counter()
-    for q in range(n_workloads):
-        atoms = build_workload(q)
-
-        # 1. kantor shadow-price + Lagrangian compiler
-        pkt = compiler.compile(atoms, budget_tokens=budget)
+    compiled_packets = compiler.compile_batch(workloads, budget_tokens=budget)
+    for atoms, pkt in zip(workloads, compiled_packets):
         r, e, u, rej, tot_u = evaluate_selection(
             atoms, pkt.selected_ids, cache_discount, untrusted_surcharge, rot_threshold, rot_rate
         )

@@ -1,11 +1,13 @@
 from collections.abc import Sequence
-from typing import Literal, final
+from typing import Any, Literal, final
 
 __all__ = [
+    "CompactionPlan",
     "CompiledPacket",
     "ContextAtom",
     "ContextCompiler",
     "DropReason",
+    "MemoryEntry",
     "TrustTier",
     "WriteDecision",
 ]
@@ -77,6 +79,44 @@ class ContextAtom:
     def __repr__(self) -> str: ...
 
 @final
+class MemoryEntry:
+    def __new__(
+        cls,
+        id: str,
+        tokens: int,
+        expected_reads: float,
+        gain_per_read: float,
+        decay_rate: float = 0.0,
+    ) -> MemoryEntry: ...
+    @property
+    def id(self) -> str: ...
+    @property
+    def tokens(self) -> int: ...
+    @property
+    def expected_reads(self) -> float: ...
+    @property
+    def gain_per_read(self) -> float: ...
+    @property
+    def decay_rate(self) -> float: ...
+    def __repr__(self) -> str: ...
+
+@final
+class CompactionPlan:
+    @property
+    def retained_ids(self) -> list[str]: ...
+    @property
+    def evicted_ids(self) -> list[str]: ...
+    @property
+    def used_tokens(self) -> int: ...
+    @property
+    def total_pv_reads(self) -> float: ...
+    @property
+    def total_net_value(self) -> float: ...
+    @property
+    def implied_lambda(self) -> float: ...
+    def __repr__(self) -> str: ...
+
+@final
 class CompiledPacket:
     @property
     def selected_ids(self) -> list[str]: ...
@@ -134,6 +174,11 @@ class ContextCompiler:
         atoms: Sequence[ContextAtom],
         budget_tokens: int | None = None,
     ) -> CompiledPacket: ...
+    def compile_batch(
+        self,
+        workloads: Sequence[Sequence[ContextAtom]],
+        budget_tokens: int | None = None,
+    ) -> list[CompiledPacket]: ...
     def should_write(
         self,
         write_tokens: int,
@@ -141,3 +186,12 @@ class ContextCompiler:
         gain_per_read: float,
         decay_rate: float = 0.0,
     ) -> WriteDecision: ...
+    def compact_memory(
+        self,
+        entries: Sequence[MemoryEntry],
+        capacity_tokens: int | None = None,
+    ) -> CompactionPlan: ...
+    def to_bytes(self) -> bytes: ...
+    @staticmethod
+    def from_bytes(data: bytes) -> ContextCompiler: ...
+    def __reduce__(self) -> tuple[Any, tuple[bytes]]: ...

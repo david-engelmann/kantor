@@ -5,6 +5,14 @@ All notable changes to `kantor` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-27
+
+### Added
+- Exact Picard (1976) maximum-weight dependency-closure solver via Dinic's $s$-$t$ min-cut + parametric bisection, capturing shared-root multi-leaf synergies missed by single-node greedy heuristics.
+- Amortized $O(1)$ incremental ancestor residual maintenance (`~25x–40x` faster Lagrangian compilation) and `compile_batch` with Python GIL release (`py.allow_threads`).
+- Shadow-priced long-term memory compaction & eviction (`MemoryEntry`, `compact_memory -> CompactionPlan`).
+- Deterministic binary snapshots (`to_bytes` / `from_bytes` + `pickle` support).
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

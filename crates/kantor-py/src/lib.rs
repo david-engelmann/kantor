@@ -1,12 +1,14 @@
 use std::collections::BTreeMap;
 
 use kantor::{
-    CompiledPacket as CoreCompiledPacket, ContextAtom as CoreContextAtom,
-    ContextCompiler as CoreContextCompiler, DropReason as CoreDropReason, KantorError,
+    CompactionPlan as CoreCompactionPlan, CompiledPacket as CoreCompiledPacket,
+    ContextAtom as CoreContextAtom, ContextCompiler as CoreContextCompiler,
+    DropReason as CoreDropReason, KantorError, MemoryEntry as CoreMemoryEntry,
     TrustTier as CoreTrustTier, WriteDecision as CoreWriteDecision,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyBytes;
 
 fn to_py_err(err: KantorError) -> PyErr {
     PyValueError::new_err(err.to_string())
@@ -186,6 +188,119 @@ impl PyContextAtom {
     }
 }
 
+#[pyclass(name = "MemoryEntry", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyMemoryEntry {
+    pub(crate) inner: CoreMemoryEntry,
+}
+
+#[pymethods]
+impl PyMemoryEntry {
+    #[new]
+    #[pyo3(signature = (id, tokens, expected_reads, gain_per_read, decay_rate=0.0))]
+    fn new(
+        id: String,
+        tokens: isize,
+        expected_reads: f64,
+        gain_per_read: f64,
+        decay_rate: f64,
+    ) -> PyResult<Self> {
+        let Ok(utokens) = usize::try_from(tokens) else {
+            return Err(PyValueError::new_err(format!(
+                "tokens must be positive (got {tokens})"
+            )));
+        };
+        let inner = CoreMemoryEntry::new(id, utokens, expected_reads, gain_per_read, decay_rate)
+            .map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn id(&self) -> &str {
+        &self.inner.id
+    }
+
+    #[getter]
+    fn tokens(&self) -> usize {
+        self.inner.tokens
+    }
+
+    #[getter]
+    fn expected_reads(&self) -> f64 {
+        self.inner.expected_reads
+    }
+
+    #[getter]
+    fn gain_per_read(&self) -> f64 {
+        self.inner.gain_per_read
+    }
+
+    #[getter]
+    fn decay_rate(&self) -> f64 {
+        self.inner.decay_rate
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "MemoryEntry(id={:?}, tokens={}, expected_reads={}, gain_per_read={}, decay_rate={})",
+            self.inner.id,
+            self.inner.tokens,
+            self.inner.expected_reads,
+            self.inner.gain_per_read,
+            self.inner.decay_rate
+        )
+    }
+}
+
+#[pyclass(name = "CompactionPlan", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyCompactionPlan {
+    inner: CoreCompactionPlan,
+}
+
+#[pymethods]
+impl PyCompactionPlan {
+    #[getter]
+    fn retained_ids(&self) -> Vec<String> {
+        self.inner.retained_ids.clone()
+    }
+
+    #[getter]
+    fn evicted_ids(&self) -> Vec<String> {
+        self.inner.evicted_ids.clone()
+    }
+
+    #[getter]
+    fn used_tokens(&self) -> usize {
+        self.inner.used_tokens
+    }
+
+    #[getter]
+    fn total_pv_reads(&self) -> f64 {
+        self.inner.total_pv_reads
+    }
+
+    #[getter]
+    fn total_net_value(&self) -> f64 {
+        self.inner.total_net_value
+    }
+
+    #[getter]
+    fn implied_lambda(&self) -> f64 {
+        self.inner.implied_lambda
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "CompactionPlan(retained={}, evicted={}, used_tokens={}, total_net_value={:.4})",
+            self.inner.retained_ids.len(),
+            self.inner.evicted_ids.len(),
+            self.inner.used_tokens,
+            self.inner.total_net_value
+        )
+    }
+}
+
 #[pyclass(name = "CompiledPacket", module = "kantor", frozen)]
 #[derive(Debug, Clone)]
 pub struct PyCompiledPacket {
@@ -296,6 +411,20 @@ pub struct PyContextCompiler {
     inner: CoreContextCompiler,
 }
 
+fn parse_opt_usize(val: Option<isize>, name: &str) -> PyResult<Option<usize>> {
+    match val {
+        Some(b) => {
+            let Ok(ub) = usize::try_from(b) else {
+                return Err(PyValueError::new_err(format!(
+                    "{name} must be >= 0 (got {b})"
+                )));
+            };
+            Ok(Some(ub))
+        }
+        None => Ok(None),
+    }
+}
+
 #[pymethods]
 impl PyContextCompiler {
     #[new]
@@ -307,17 +436,7 @@ impl PyContextCompiler {
         rot_threshold: Option<isize>,
         rot_rate: f64,
     ) -> PyResult<Self> {
-        let parsed_rot = match rot_threshold {
-            Some(v) => {
-                let Ok(uv) = usize::try_from(v) else {
-                    return Err(PyValueError::new_err(format!(
-                        "rot_threshold must be > 0 (got {v})"
-                    )));
-                };
-                Some(uv)
-            }
-            None => None,
-        };
+        let parsed_rot = parse_opt_usize(rot_threshold, "rot_threshold")?;
         let inner = CoreContextCompiler::new(
             shadow_price,
             cache_discount,
@@ -357,26 +476,39 @@ impl PyContextCompiler {
     #[pyo3(signature = (atoms, budget_tokens=None))]
     fn compile(
         &self,
+        py: Python<'_>,
         atoms: Vec<PyContextAtom>,
         budget_tokens: Option<isize>,
     ) -> PyResult<PyCompiledPacket> {
-        let parsed_budget = match budget_tokens {
-            Some(b) => {
-                let Ok(ub) = usize::try_from(b) else {
-                    return Err(PyValueError::new_err(format!(
-                        "budget_tokens must be >= 0 (got {b})"
-                    )));
-                };
-                Some(ub)
-            }
-            None => None,
-        };
+        let parsed_budget = parse_opt_usize(budget_tokens, "budget_tokens")?;
         let core_atoms: Vec<CoreContextAtom> = atoms.into_iter().map(|a| a.inner).collect();
-        let inner = self
-            .inner
-            .compile(&core_atoms, parsed_budget)
+        let inner_ref = &self.inner;
+        let inner = py
+            .allow_threads(|| inner_ref.compile(&core_atoms, parsed_budget))
             .map_err(to_py_err)?;
         Ok(PyCompiledPacket { inner })
+    }
+
+    #[pyo3(signature = (workloads, budget_tokens=None))]
+    fn compile_batch(
+        &self,
+        py: Python<'_>,
+        workloads: Vec<Vec<PyContextAtom>>,
+        budget_tokens: Option<isize>,
+    ) -> PyResult<Vec<PyCompiledPacket>> {
+        let parsed_budget = parse_opt_usize(budget_tokens, "budget_tokens")?;
+        let core_workloads: Vec<Vec<CoreContextAtom>> = workloads
+            .into_iter()
+            .map(|w| w.into_iter().map(|a| a.inner).collect())
+            .collect();
+        let inner_ref = &self.inner;
+        let out = py
+            .allow_threads(|| inner_ref.compile_batch(&core_workloads, parsed_budget))
+            .map_err(to_py_err)?;
+        Ok(out
+            .into_iter()
+            .map(|inner| PyCompiledPacket { inner })
+            .collect())
     }
 
     #[pyo3(signature = (write_tokens, expected_reads, gain_per_read, decay_rate=0.0))]
@@ -398,6 +530,38 @@ impl PyContextCompiler {
             .map_err(to_py_err)?;
         Ok(PyWriteDecision { inner })
     }
+
+    #[pyo3(signature = (entries, capacity_tokens=None))]
+    fn compact_memory(
+        &self,
+        py: Python<'_>,
+        entries: Vec<PyMemoryEntry>,
+        capacity_tokens: Option<isize>,
+    ) -> PyResult<PyCompactionPlan> {
+        let parsed_cap = parse_opt_usize(capacity_tokens, "capacity_tokens")?;
+        let core_entries: Vec<CoreMemoryEntry> = entries.into_iter().map(|e| e.inner).collect();
+        let inner_ref = &self.inner;
+        let inner = py
+            .allow_threads(|| inner_ref.compact_memory(&core_entries, parsed_cap))
+            .map_err(to_py_err)?;
+        Ok(PyCompactionPlan { inner })
+    }
+
+    fn to_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
+        PyBytes::new(py, &self.inner.to_bytes())
+    }
+
+    #[staticmethod]
+    fn from_bytes(data: &[u8]) -> PyResult<Self> {
+        let inner = CoreContextCompiler::from_bytes(data).map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    fn __reduce__<'py>(&self, py: Python<'py>) -> PyResult<(PyObject, (Bound<'py, PyBytes>,))> {
+        let cls = py.get_type::<Self>();
+        let from_bytes = cls.getattr("from_bytes")?.unbind();
+        Ok((from_bytes, (self.to_bytes(py),)))
+    }
 }
 
 #[pymodule]
@@ -405,6 +569,8 @@ fn _kantor(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTrustTier>()?;
     m.add_class::<PyDropReason>()?;
     m.add_class::<PyContextAtom>()?;
+    m.add_class::<PyMemoryEntry>()?;
+    m.add_class::<PyCompactionPlan>()?;
     m.add_class::<PyCompiledPacket>()?;
     m.add_class::<PyWriteDecision>()?;
     m.add_class::<PyContextCompiler>()?;
