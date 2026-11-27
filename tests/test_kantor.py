@@ -177,6 +177,26 @@ def test_missing_cyclic_and_invalid_inputs_raise_value_error() -> None:
         compiler.should_write(write_tokens=10, expected_reads=3, gain_per_read=1.0, decay_rate=1.2)
 
 
+def test_enum_hashing_string_tiers_and_empty_compile() -> None:
+    # TrustTier and DropReason must be hashable (usable in sets and dict keys)
+    tier_set = {TrustTier.Trusted, TrustTier.Internal, TrustTier.ExternalUntrusted}
+    reason_set = {DropReason.BelowShadowPrice, DropReason.ContextRot, DropReason.BudgetExceeded}
+    assert len(tier_set) == 3
+    assert len(reason_set) == 3
+
+    compiler = ContextCompiler(shadow_price=0.01)
+    empty_pkt = compiler.compile([])
+    assert empty_pkt.selected_ids == [] and empty_pkt.raw_tokens == 0
+
+    a_enum = ContextAtom("x", tokens=100, expected_gain=5.0, trust_tier=TrustTier.ExternalUntrusted)
+    a_str = ContextAtom("x", tokens=100, expected_gain=5.0, trust_tier="external_untrusted")
+    assert a_enum.trust_tier == a_str.trust_tier == TrustTier.ExternalUntrusted
+
+    # Full decay d = 1.0 saturates PV at a single read g_read
+    w = compiler.should_write(write_tokens=50, expected_reads=10.0, gain_per_read=2.0, decay_rate=1.0)
+    assert math.isclose(w.pv_reads, 2.0, rel_tol=0.0, abs_tol=1e-12)
+
+
 def test_public_exports() -> None:
     assert set(kantor.__all__) == {
         "CompiledPacket",

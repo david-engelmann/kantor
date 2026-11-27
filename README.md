@@ -157,7 +157,7 @@ Reproduce locally with `./.venv/bin/python benchmarks/bench_depth_law.py`:
 
 ```text
 kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)
-Runtime: 1418.53 ms
+Runtime: 35.84 ms
 ----------------------------------------------------------------------------------------
 Compiler                 Avg Raw Tok   Avg Eff Cost   Retained Util      Untrusted Rej
 ----------------------------------------------------------------------------------------

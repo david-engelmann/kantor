@@ -38,7 +38,7 @@
   <circle cx="22" cy="20" r="6" fill="#EF4444"/>
   <circle cx="42" cy="20" r="6" fill="#F59E0B"/>
   <circle cx="62" cy="20" r="6" fill="#10B981"/>
-  <text x="440" y="24" text-anchor="middle" fill="#94A3B8" class="title">kantor — Rust + PyO3 (abi3) Live Benchmark Session</text>
+  <text x="440" y="24" text-anchor="middle" fill="#94A3B8" class="title">kantor — Rust + PyO3 (abi3) Release Benchmark</text>
   <rect x="758" y="10" width="104" height="20" rx="10" fill="#1E293B"/>
   <text x="810" y="24" text-anchor="middle" fill="#F59E0B" class="mono" style="font-size:11px;font-weight:700;">RUST 1.99</text>
 
@@ -54,6 +54,6 @@
     <text x="28" y="214" fill="#F87171" class="mono l5">Naive Top-K (&lt;=4k)            3943.8         4218.0          15.155              84.3%</text>
     <text x="28" y="236" fill="#94A3B8" class="mono l6">Full 3-Hop Dump              13401.3        14416.5          43.752               0.0%</text>
     <text x="28" y="258" fill="#334155" class="mono l7">----------------------------------------------------------------------------------------</text>
-    <text x="28" y="280" fill="#6EE7B7" class="mono l8">✓ 99.2% retained utility at 18.7% effective cost &amp; 100.0% untrusted spam rejected</text>
+    <text x="28" y="280" fill="#6EE7B7" class="mono l8">✓ 99.2% utility at 18.7% effective cost &amp; 100% spam rejected (35.84 ms)</text>
   </g>
 </svg>

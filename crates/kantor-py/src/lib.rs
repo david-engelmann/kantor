@@ -12,7 +12,7 @@ fn to_py_err(err: KantorError) -> PyErr {
     PyValueError::new_err(err.to_string())
 }
 
-#[pyclass(name = "TrustTier", module = "kantor", eq, eq_int, frozen)]
+#[pyclass(name = "TrustTier", module = "kantor", eq, eq_int, hash, frozen)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PyTrustTier {
     Trusted = 0,
@@ -59,7 +59,7 @@ fn extract_trust_tier(obj: &Bound<'_, PyAny>) -> PyResult<CoreTrustTier> {
     ))
 }
 
-#[pyclass(name = "DropReason", module = "kantor", eq, eq_int, frozen)]
+#[pyclass(name = "DropReason", module = "kantor", eq, eq_int, hash, frozen)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PyDropReason {
     BelowShadowPrice = 0,

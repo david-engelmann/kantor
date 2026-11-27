@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Write-read shadow-price context and knowledge-graph prompt compiler"
 readme = "../../README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = { file = "../../LICENSE" }
 authors = [{ name = "David Engelmann" }]
 keywords = ["context-engineering", "rag", "knowledge-graph", "lagrangian", "agent-economics"]
 classifiers = [

@@ -1,8 +1,36 @@
 from collections.abc import Sequence
-from enum import IntEnum
-from typing import Literal
+from typing import Literal, final
 
-TrustTierInput = (
+__all__ = [
+    "CompiledPacket",
+    "ContextAtom",
+    "ContextCompiler",
+    "DropReason",
+    "TrustTier",
+    "WriteDecision",
+]
+
+@final
+class TrustTier:
+    Trusted: TrustTier
+    Internal: TrustTier
+    ExternalUntrusted: TrustTier
+    def __int__(self) -> int: ...
+    def __eq__(self, value: object, /) -> bool: ...
+    def __hash__(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+@final
+class DropReason:
+    BelowShadowPrice: DropReason
+    ContextRot: DropReason
+    BudgetExceeded: DropReason
+    def __int__(self) -> int: ...
+    def __eq__(self, value: object, /) -> bool: ...
+    def __hash__(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+_TrustTierInput = (
     TrustTier
     | Literal[
         "trusted",
@@ -14,19 +42,10 @@ TrustTierInput = (
     ]
 )
 
-class TrustTier(IntEnum):
-    Trusted = 0
-    Internal = 1
-    ExternalUntrusted = 2
-
-class DropReason(IntEnum):
-    BelowShadowPrice = 0
-    ContextRot = 1
-    BudgetExceeded = 2
-
+@final
 class ContextAtom:
-    def __init__(
-        self,
+    def __new__(
+        cls,
         id: str,
         tokens: int,
         expected_gain: float,
@@ -34,9 +53,9 @@ class ContextAtom:
         branching_factor: float = 1.0,
         cache_prefix_group: str | None = None,
         is_cached_prefix: bool = False,
-        trust_tier: TrustTierInput | None = None,
+        trust_tier: _TrustTierInput | None = None,
         dependencies: Sequence[str] | None = None,
-    ) -> None: ...
+    ) -> ContextAtom: ...
     @property
     def id(self) -> str: ...
     @property
@@ -55,7 +74,9 @@ class ContextAtom:
     def trust_tier(self) -> TrustTier: ...
     @property
     def dependencies(self) -> list[str]: ...
+    def __repr__(self) -> str: ...
 
+@final
 class CompiledPacket:
     @property
     def selected_ids(self) -> list[str]: ...
@@ -71,7 +92,9 @@ class CompiledPacket:
     def total_utility(self) -> float: ...
     @property
     def implied_lambda(self) -> float: ...
+    def __repr__(self) -> str: ...
 
+@final
 class WriteDecision:
     @property
     def approved(self) -> bool: ...
@@ -84,16 +107,18 @@ class WriteDecision:
     @property
     def net_value(self) -> float: ...
     def __bool__(self) -> bool: ...
+    def __repr__(self) -> str: ...
 
+@final
 class ContextCompiler:
-    def __init__(
-        self,
+    def __new__(
+        cls,
         shadow_price: float,
         cache_discount: float = 0.1,
         untrusted_surcharge: float = 1.5,
         rot_threshold: int | None = None,
         rot_rate: float = 0.0,
-    ) -> None: ...
+    ) -> ContextCompiler: ...
     @property
     def shadow_price(self) -> float: ...
     @property
