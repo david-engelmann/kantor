@@ -1,0 +1,15 @@
+[package]
+name = "kantor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Write-read shadow-price context and knowledge-graph prompt compiler"
+readme = "../../README.md"
+keywords = ["context-compilation", "lagrangian", "knapsack", "knowledge-graph", "economics"]
+categories = ["algorithms", "mathematics", "science"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "2.0"

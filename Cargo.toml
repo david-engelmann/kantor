@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["crates/kantor", "crates/kantor-py"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["David Engelmann"]
+repository = "https://github.com/david-engelmann/kantor"

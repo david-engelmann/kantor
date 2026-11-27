@@ -1,0 +1,412 @@
+use std::collections::BTreeMap;
+
+use kantor::{
+    CompiledPacket as CoreCompiledPacket, ContextAtom as CoreContextAtom,
+    ContextCompiler as CoreContextCompiler, DropReason as CoreDropReason, KantorError,
+    TrustTier as CoreTrustTier, WriteDecision as CoreWriteDecision,
+};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+fn to_py_err(err: KantorError) -> PyErr {
+    PyValueError::new_err(err.to_string())
+}
+
+#[pyclass(name = "TrustTier", module = "kantor", eq, eq_int, frozen)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PyTrustTier {
+    Trusted = 0,
+    Internal = 1,
+    ExternalUntrusted = 2,
+}
+
+impl From<PyTrustTier> for CoreTrustTier {
+    fn from(value: PyTrustTier) -> Self {
+        match value {
+            PyTrustTier::Trusted => Self::Trusted,
+            PyTrustTier::Internal => Self::Internal,
+            PyTrustTier::ExternalUntrusted => Self::ExternalUntrusted,
+        }
+    }
+}
+
+impl From<CoreTrustTier> for PyTrustTier {
+    fn from(value: CoreTrustTier) -> Self {
+        match value {
+            CoreTrustTier::Trusted => Self::Trusted,
+            CoreTrustTier::Internal => Self::Internal,
+            CoreTrustTier::ExternalUntrusted => Self::ExternalUntrusted,
+        }
+    }
+}
+
+fn extract_trust_tier(obj: &Bound<'_, PyAny>) -> PyResult<CoreTrustTier> {
+    if let Ok(tier) = obj.extract::<PyTrustTier>() {
+        return Ok(tier.into());
+    }
+    if let Ok(s) = obj.extract::<String>() {
+        return match s.as_str() {
+            "trusted" | "Trusted" => Ok(CoreTrustTier::Trusted),
+            "internal" | "Internal" => Ok(CoreTrustTier::Internal),
+            "external_untrusted" | "ExternalUntrusted" => Ok(CoreTrustTier::ExternalUntrusted),
+            other => Err(PyValueError::new_err(format!(
+                "invalid trust_tier: '{other}' (expected TrustTier or 'trusted'/'internal'/'external_untrusted')"
+            ))),
+        };
+    }
+    Err(PyValueError::new_err(
+        "trust_tier must be a TrustTier enum value or string",
+    ))
+}
+
+#[pyclass(name = "DropReason", module = "kantor", eq, eq_int, frozen)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PyDropReason {
+    BelowShadowPrice = 0,
+    ContextRot = 1,
+    BudgetExceeded = 2,
+}
+
+impl From<CoreDropReason> for PyDropReason {
+    fn from(value: CoreDropReason) -> Self {
+        match value {
+            CoreDropReason::BelowShadowPrice => Self::BelowShadowPrice,
+            CoreDropReason::ContextRot => Self::ContextRot,
+            CoreDropReason::BudgetExceeded => Self::BudgetExceeded,
+        }
+    }
+}
+
+#[pyclass(name = "ContextAtom", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyContextAtom {
+    pub(crate) inner: CoreContextAtom,
+}
+
+#[pymethods]
+impl PyContextAtom {
+    #[new]
+    #[pyo3(signature = (id, tokens, expected_gain, hop_depth=0, branching_factor=1.0, cache_prefix_group=None, is_cached_prefix=false, trust_tier=None, dependencies=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        id: String,
+        tokens: isize,
+        expected_gain: f64,
+        hop_depth: i64,
+        branching_factor: f64,
+        cache_prefix_group: Option<String>,
+        is_cached_prefix: bool,
+        trust_tier: Option<&Bound<'_, PyAny>>,
+        dependencies: Option<Vec<String>>,
+    ) -> PyResult<Self> {
+        let Ok(utokens) = usize::try_from(tokens) else {
+            return Err(PyValueError::new_err(format!(
+                "tokens must be positive (got {tokens})"
+            )));
+        };
+        let Ok(uhop) = u32::try_from(hop_depth) else {
+            return Err(PyValueError::new_err(format!(
+                "hop_depth must be in [0, 2^32 - 1] (got {hop_depth})"
+            )));
+        };
+        let parsed_tier = match trust_tier {
+            Some(any) => extract_trust_tier(any)?,
+            None => CoreTrustTier::Trusted,
+        };
+        let deps = dependencies.unwrap_or_default();
+        let inner = CoreContextAtom::new(
+            id,
+            utokens,
+            expected_gain,
+            uhop,
+            branching_factor,
+            cache_prefix_group,
+            is_cached_prefix,
+            parsed_tier,
+            deps,
+        )
+        .map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn id(&self) -> &str {
+        &self.inner.id
+    }
+
+    #[getter]
+    fn tokens(&self) -> usize {
+        self.inner.tokens
+    }
+
+    #[getter]
+    fn expected_gain(&self) -> f64 {
+        self.inner.expected_gain
+    }
+
+    #[getter]
+    fn hop_depth(&self) -> u32 {
+        self.inner.hop_depth
+    }
+
+    #[getter]
+    fn branching_factor(&self) -> f64 {
+        self.inner.branching_factor
+    }
+
+    #[getter]
+    fn cache_prefix_group(&self) -> Option<&str> {
+        self.inner.cache_prefix_group.as_deref()
+    }
+
+    #[getter]
+    fn is_cached_prefix(&self) -> bool {
+        self.inner.is_cached_prefix
+    }
+
+    #[getter]
+    fn trust_tier(&self) -> PyTrustTier {
+        self.inner.trust_tier.into()
+    }
+
+    #[getter]
+    fn dependencies(&self) -> Vec<String> {
+        self.inner.dependencies.clone()
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "ContextAtom(id={:?}, tokens={}, expected_gain={}, hop_depth={}, is_cached_prefix={})",
+            self.inner.id,
+            self.inner.tokens,
+            self.inner.expected_gain,
+            self.inner.hop_depth,
+            self.inner.is_cached_prefix
+        )
+    }
+}
+
+#[pyclass(name = "CompiledPacket", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyCompiledPacket {
+    inner: CoreCompiledPacket,
+}
+
+#[pymethods]
+impl PyCompiledPacket {
+    #[getter]
+    fn selected_ids(&self) -> Vec<String> {
+        self.inner.selected_ids.clone()
+    }
+
+    #[getter]
+    fn dropped(&self) -> BTreeMap<String, PyDropReason> {
+        self.inner
+            .dropped
+            .iter()
+            .map(|(k, &v)| (k.clone(), v.into()))
+            .collect()
+    }
+
+    #[getter]
+    fn raw_tokens(&self) -> usize {
+        self.inner.raw_tokens
+    }
+
+    #[getter]
+    fn effective_tokens(&self) -> f64 {
+        self.inner.effective_tokens
+    }
+
+    #[getter]
+    fn cache_savings_tokens(&self) -> f64 {
+        self.inner.cache_savings_tokens
+    }
+
+    #[getter]
+    fn total_utility(&self) -> f64 {
+        self.inner.total_utility
+    }
+
+    #[getter]
+    fn implied_lambda(&self) -> f64 {
+        self.inner.implied_lambda
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "CompiledPacket(selected={}, dropped={}, raw_tokens={}, effective_tokens={:.1}, total_utility={:.4})",
+            self.inner.selected_ids.len(),
+            self.inner.dropped.len(),
+            self.inner.raw_tokens,
+            self.inner.effective_tokens,
+            self.inner.total_utility
+        )
+    }
+}
+
+#[pyclass(name = "WriteDecision", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyWriteDecision {
+    inner: CoreWriteDecision,
+}
+
+#[pymethods]
+impl PyWriteDecision {
+    #[getter]
+    fn approved(&self) -> bool {
+        self.inner.approved
+    }
+
+    #[getter]
+    fn should_write(&self) -> bool {
+        self.inner.approved
+    }
+
+    #[getter]
+    fn pv_reads(&self) -> f64 {
+        self.inner.pv_reads
+    }
+
+    #[getter]
+    fn write_cost(&self) -> f64 {
+        self.inner.write_cost
+    }
+
+    #[getter]
+    fn net_value(&self) -> f64 {
+        self.inner.net_value
+    }
+
+    fn __bool__(&self) -> bool {
+        self.inner.approved
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "WriteDecision(approved={}, pv_reads={:.4}, write_cost={:.4}, net_value={:.4})",
+            self.inner.approved, self.inner.pv_reads, self.inner.write_cost, self.inner.net_value
+        )
+    }
+}
+
+#[pyclass(name = "ContextCompiler", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyContextCompiler {
+    inner: CoreContextCompiler,
+}
+
+#[pymethods]
+impl PyContextCompiler {
+    #[new]
+    #[pyo3(signature = (shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0))]
+    fn new(
+        shadow_price: f64,
+        cache_discount: f64,
+        untrusted_surcharge: f64,
+        rot_threshold: Option<isize>,
+        rot_rate: f64,
+    ) -> PyResult<Self> {
+        let parsed_rot = match rot_threshold {
+            Some(v) => {
+                let Ok(uv) = usize::try_from(v) else {
+                    return Err(PyValueError::new_err(format!(
+                        "rot_threshold must be > 0 (got {v})"
+                    )));
+                };
+                Some(uv)
+            }
+            None => None,
+        };
+        let inner = CoreContextCompiler::new(
+            shadow_price,
+            cache_discount,
+            untrusted_surcharge,
+            parsed_rot,
+            rot_rate,
+        )
+        .map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn shadow_price(&self) -> f64 {
+        self.inner.shadow_price()
+    }
+
+    #[getter]
+    fn cache_discount(&self) -> f64 {
+        self.inner.cache_discount()
+    }
+
+    #[getter]
+    fn untrusted_surcharge(&self) -> f64 {
+        self.inner.untrusted_surcharge()
+    }
+
+    #[getter]
+    fn rot_threshold(&self) -> Option<usize> {
+        self.inner.rot_threshold()
+    }
+
+    #[getter]
+    fn rot_rate(&self) -> f64 {
+        self.inner.rot_rate()
+    }
+
+    #[pyo3(signature = (atoms, budget_tokens=None))]
+    fn compile(
+        &self,
+        atoms: Vec<PyContextAtom>,
+        budget_tokens: Option<isize>,
+    ) -> PyResult<PyCompiledPacket> {
+        let parsed_budget = match budget_tokens {
+            Some(b) => {
+                let Ok(ub) = usize::try_from(b) else {
+                    return Err(PyValueError::new_err(format!(
+                        "budget_tokens must be >= 0 (got {b})"
+                    )));
+                };
+                Some(ub)
+            }
+            None => None,
+        };
+        let core_atoms: Vec<CoreContextAtom> = atoms.into_iter().map(|a| a.inner).collect();
+        let inner = self
+            .inner
+            .compile(&core_atoms, parsed_budget)
+            .map_err(to_py_err)?;
+        Ok(PyCompiledPacket { inner })
+    }
+
+    #[pyo3(signature = (write_tokens, expected_reads, gain_per_read, decay_rate=0.0))]
+    fn should_write(
+        &self,
+        write_tokens: isize,
+        expected_reads: f64,
+        gain_per_read: f64,
+        decay_rate: f64,
+    ) -> PyResult<PyWriteDecision> {
+        let Ok(uw) = usize::try_from(write_tokens) else {
+            return Err(PyValueError::new_err(format!(
+                "write_tokens must be >= 0 (got {write_tokens})"
+            )));
+        };
+        let inner = self
+            .inner
+            .should_write(uw, expected_reads, gain_per_read, decay_rate)
+            .map_err(to_py_err)?;
+        Ok(PyWriteDecision { inner })
+    }
+}
+
+#[pymodule]
+fn _kantor(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PyTrustTier>()?;
+    m.add_class::<PyDropReason>()?;
+    m.add_class::<PyContextAtom>()?;
+    m.add_class::<PyCompiledPacket>()?;
+    m.add_class::<PyWriteDecision>()?;
+    m.add_class::<PyContextCompiler>()?;
+    Ok(())
+}
