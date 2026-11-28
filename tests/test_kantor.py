@@ -238,6 +238,20 @@ def test_enum_hashing_string_tiers_and_empty_compile() -> None:
     assert math.isclose(w.pv_reads, 2.0, rel_tol=0.0, abs_tol=1e-12)
 
 
+def test_submodular_overlap_discounting_drops_near_duplicate_chunk() -> None:
+    compiler = ContextCompiler(shadow_price=0.02)
+    atoms = [
+        ContextAtom("chunk_a", tokens=100, expected_gain=6.0),
+        ContextAtom("chunk_a_dup", tokens=100, expected_gain=5.8),
+        ContextAtom("chunk_b_diverse", tokens=100, expected_gain=4.5),
+    ]
+    overlaps = [kantor.OverlapPenalty("chunk_a", "chunk_a_dup", penalty=4.8)]
+    pkt = compiler.compile_with_overlaps(atoms, overlaps, budget_tokens=200)
+    assert set(pkt.selected_ids) == {"chunk_a", "chunk_b_diverse"}
+    assert pkt.dropped["chunk_a_dup"] == DropReason.BelowShadowPrice
+    assert math.isclose(pkt.total_utility, 10.5, abs_tol=1e-9)
+
+
 def test_public_exports() -> None:
     assert set(kantor.__all__) == {
         "CompactionPlan",
@@ -246,6 +260,7 @@ def test_public_exports() -> None:
         "ContextCompiler",
         "DropReason",
         "MemoryEntry",
+        "OverlapPenalty",
         "TrustTier",
         "WriteDecision",
     }

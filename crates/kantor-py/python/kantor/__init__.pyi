@@ -8,6 +8,7 @@ __all__ = [
     "ContextCompiler",
     "DropReason",
     "MemoryEntry",
+    "OverlapPenalty",
     "TrustTier",
     "WriteDecision",
 ]
@@ -101,6 +102,17 @@ class MemoryEntry:
     def __repr__(self) -> str: ...
 
 @final
+class OverlapPenalty:
+    def __new__(cls, atom_a: str, atom_b: str, penalty: float) -> OverlapPenalty: ...
+    @property
+    def atom_a(self) -> str: ...
+    @property
+    def atom_b(self) -> str: ...
+    @property
+    def penalty(self) -> float: ...
+    def __repr__(self) -> str: ...
+
+@final
 class CompactionPlan:
     @property
     def retained_ids(self) -> list[str]: ...
@@ -179,6 +191,12 @@ class ContextCompiler:
         workloads: Sequence[Sequence[ContextAtom]],
         budget_tokens: int | None = None,
     ) -> list[CompiledPacket]: ...
+    def compile_with_overlaps(
+        self,
+        atoms: Sequence[ContextAtom],
+        overlaps: Sequence[OverlapPenalty],
+        budget_tokens: int | None = None,
+    ) -> CompiledPacket: ...
     def should_write(
         self,
         write_tokens: int,

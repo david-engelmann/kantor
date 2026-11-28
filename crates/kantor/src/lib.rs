@@ -72,6 +72,10 @@ pub enum KantorError {
     InvalidRotRate(f64),
     #[error("invalid write/memory parameters: {0}")]
     InvalidWriteParams(&'static str),
+    #[error("invalid overlap penalty: {0}")]
+    InvalidOverlapPenalty(&'static str),
+    #[error("overlap penalty references unknown atom '{0}'")]
+    UnknownOverlapAtom(String),
     #[error("invalid or corrupted binary snapshot: {0}")]
     InvalidSnapshot(&'static str),
 }
@@ -90,6 +94,47 @@ pub enum DropReason {
     BelowShadowPrice,
     ContextRot,
     BudgetExceeded,
+}
+
+/// Pairwise submodular information overlap penalty `-penalty * x_a * x_b` (`penalty >= 0`)
+/// applied when near-duplicate retrieval chunks `atom_a` and `atom_b` are co-selected.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OverlapPenalty {
+    pub atom_a: String,
+    pub atom_b: String,
+    pub penalty: f64,
+}
+
+impl OverlapPenalty {
+    /// Construct and validate an [`OverlapPenalty`].
+    pub fn new(
+        atom_a: impl Into<String>,
+        atom_b: impl Into<String>,
+        penalty: f64,
+    ) -> Result<Self, KantorError> {
+        let atom_a = atom_a.into();
+        let atom_b = atom_b.into();
+        if atom_a.trim().is_empty() || atom_b.trim().is_empty() {
+            return Err(KantorError::InvalidOverlapPenalty(
+                "atom_a and atom_b must be non-empty",
+            ));
+        }
+        if atom_a == atom_b {
+            return Err(KantorError::InvalidOverlapPenalty(
+                "atom_a and atom_b must be distinct",
+            ));
+        }
+        if !penalty.is_finite() || penalty < 0.0 {
+            return Err(KantorError::InvalidOverlapPenalty(
+                "penalty must be finite and >= 0",
+            ));
+        }
+        Ok(Self {
+            atom_a,
+            atom_b,
+            penalty,
+        })
+    }
 }
 
 /// Candidate context / retrieval unit submitted to [`ContextCompiler::compile`].
@@ -1031,6 +1076,276 @@ impl ContextCompiler {
             out.push(self.compile(atoms, budget_tokens)?);
         }
         Ok(out)
+    }
+
+    fn run_submodular_greedy(
+        &self,
+        graph: &PreparedGraph<'_>,
+        overlap_adj: &[Vec<(usize, f64)>],
+        seed: SelectionRun,
+        lambda_threshold: f64,
+        hard_budget: Option<usize>,
+        enable_rot: bool,
+    ) -> SelectionRun {
+        let n = graph.atoms.len();
+        let mut selected = seed.selected;
+        let mut raw_tokens = seed.raw_tokens;
+        let mut effective_tokens = seed.effective_tokens;
+        let mut in_closure = vec![false; n];
+
+        loop {
+            let m_rot = self.rot_multiplier(raw_tokens, enable_rot);
+            let mut best_target: Option<(usize, f64, usize, f64)> = None;
+
+            for i in 0..n {
+                if selected[i] {
+                    continue;
+                }
+                let mut c_raw = 0_usize;
+                let mut c_eff = 0.0_f64;
+                let mut base_gain = 0.0_f64;
+                for &anc in &graph.ancestors[i] {
+                    if !selected[anc] {
+                        in_closure[anc] = true;
+                        c_raw += graph.atoms[anc].tokens;
+                        c_eff += graph.eff_tokens[anc];
+                        base_gain += graph.adj_gain[anc];
+                    }
+                }
+                if c_eff <= 0.0 {
+                    for &anc in &graph.ancestors[i] {
+                        in_closure[anc] = false;
+                    }
+                    continue;
+                }
+                if let Some(budget) = hard_budget {
+                    if raw_tokens + c_raw > budget {
+                        for &anc in &graph.ancestors[i] {
+                            in_closure[anc] = false;
+                        }
+                        continue;
+                    }
+                }
+
+                let mut ov_loss = 0.0_f64;
+                for &anc in &graph.ancestors[i] {
+                    if in_closure[anc] {
+                        for &(nbr, pen) in &overlap_adj[anc] {
+                            if selected[nbr] || (in_closure[nbr] && anc < nbr) {
+                                ov_loss += pen;
+                            }
+                        }
+                    }
+                }
+                for &anc in &graph.ancestors[i] {
+                    in_closure[anc] = false;
+                }
+
+                let c_gain = base_gain * m_rot - ov_loss;
+                let rho = c_gain / c_eff;
+                if rho + DENSITY_EPS < lambda_threshold {
+                    continue;
+                }
+                match best_target {
+                    None => best_target = Some((i, rho, c_raw, c_eff)),
+                    Some((_, best_rho, _, _)) => {
+                        if rho > best_rho + DENSITY_EPS {
+                            best_target = Some((i, rho, c_raw, c_eff));
+                        }
+                    }
+                }
+            }
+
+            let Some((winner, _, c_raw, c_eff)) = best_target else {
+                break;
+            };
+            for &anc in &graph.ancestors[winner] {
+                selected[anc] = true;
+            }
+            raw_tokens += c_raw;
+            effective_tokens += c_eff;
+        }
+
+        let ordered = Self::order_selected_indices(graph, &selected);
+        let mut cum_raw = 0_usize;
+        let mut util = 0.0_f64;
+        for &u in &ordered {
+            let m_rot = self.rot_multiplier(cum_raw, enable_rot);
+            util += graph.adj_gain[u] * m_rot;
+            cum_raw += graph.atoms[u].tokens;
+            for &(v, pen) in &overlap_adj[u] {
+                if selected[v] && u < v {
+                    util -= pen;
+                }
+            }
+        }
+
+        SelectionRun {
+            selected,
+            raw_tokens,
+            effective_tokens,
+            total_utility: util,
+        }
+    }
+
+    /// Compile `atoms` with submodular pairwise information overlap penalties (`OverlapPenalty`)
+    /// so near-duplicate retrieval chunks are automatically discounted in favor of diverse context.
+    pub fn compile_with_overlaps(
+        &self,
+        atoms: &[ContextAtom],
+        overlaps: &[OverlapPenalty],
+        budget_tokens: Option<usize>,
+    ) -> Result<CompiledPacket, KantorError> {
+        if overlaps.is_empty() {
+            return self.compile(atoms, budget_tokens);
+        }
+        if atoms.is_empty() {
+            return Err(KantorError::UnknownOverlapAtom(overlaps[0].atom_a.clone()));
+        }
+
+        let graph = self.prepare_graph(atoms)?;
+        let n = atoms.len();
+        let mut id_map = HashMap::with_capacity(n);
+        for (i, a) in atoms.iter().enumerate() {
+            id_map.insert(a.id.as_str(), i);
+        }
+
+        let mut pair_map: BTreeMap<(usize, usize), f64> = BTreeMap::new();
+        for ov in overlaps {
+            OverlapPenalty::new(&ov.atom_a, &ov.atom_b, ov.penalty)?;
+            let Some(&ia) = id_map.get(ov.atom_a.as_str()) else {
+                return Err(KantorError::UnknownOverlapAtom(ov.atom_a.clone()));
+            };
+            let Some(&ib) = id_map.get(ov.atom_b.as_str()) else {
+                return Err(KantorError::UnknownOverlapAtom(ov.atom_b.clone()));
+            };
+            let key = if ia < ib { (ia, ib) } else { (ib, ia) };
+            *pair_map.entry(key).or_insert(0.0) += ov.penalty;
+        }
+
+        let mut overlap_adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+        for ((u, v), pen) in pair_map {
+            if pen > 0.0 {
+                overlap_adj[u].push((v, pen));
+                overlap_adj[v].push((u, pen));
+            }
+        }
+
+        let empty_seed = SelectionRun {
+            selected: vec![false; n],
+            raw_tokens: 0,
+            effective_tokens: 0.0,
+            total_utility: 0.0,
+        };
+        let unconstrained = self.run_submodular_greedy(
+            &graph,
+            &overlap_adj,
+            empty_seed.clone(),
+            self.shadow_price,
+            None,
+            true,
+        );
+        let unrotted_sel = if self.rot_rate > 0.0 && self.rot_threshold.is_some() {
+            self.run_submodular_greedy(
+                &graph,
+                &overlap_adj,
+                empty_seed.clone(),
+                self.shadow_price,
+                None,
+                false,
+            )
+            .selected
+        } else {
+            unconstrained.selected.clone()
+        };
+
+        let (final_run, implied_lambda) = match budget_tokens {
+            None => (unconstrained.clone(), self.shadow_price),
+            Some(budget) if unconstrained.raw_tokens <= budget => {
+                (unconstrained.clone(), self.shadow_price)
+            }
+            Some(budget) => {
+                let mut max_rho = self.shadow_price;
+                for i in 0..n {
+                    let r = graph.adj_gain[i] / graph.eff_tokens[i];
+                    if r > max_rho {
+                        max_rho = r;
+                    }
+                }
+                let mut lo = self.shadow_price;
+                let mut hi = max_rho + 1.0;
+                let mut best_fit = empty_seed.clone();
+                for _ in 0..PICARD_BISECT_ITERS {
+                    let mid = 0.5 * (lo + hi);
+                    let probe = self.run_submodular_greedy(
+                        &graph,
+                        &overlap_adj,
+                        empty_seed.clone(),
+                        mid,
+                        None,
+                        true,
+                    );
+                    if probe.raw_tokens <= budget {
+                        hi = mid;
+                        best_fit = probe;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                let filled = self.run_submodular_greedy(
+                    &graph,
+                    &overlap_adj,
+                    best_fit,
+                    self.shadow_price,
+                    Some(budget),
+                    true,
+                );
+                (filled, hi)
+            }
+        };
+
+        let ordered_indices = Self::order_selected_indices(&graph, &final_run.selected);
+        let selected_ids: Vec<String> = ordered_indices
+            .into_iter()
+            .map(|idx| atoms[idx].id.clone())
+            .collect();
+
+        let mut cache_savings_tokens = 0.0;
+        let mut dropped = BTreeMap::new();
+        for (idx, atom) in atoms.iter().enumerate() {
+            if final_run.selected[idx] {
+                if atom.is_cached_prefix {
+                    cache_savings_tokens += (atom.tokens as f64) * (1.0 - self.cache_discount);
+                }
+            } else {
+                let reason = if unconstrained.selected[idx] {
+                    DropReason::BudgetExceeded
+                } else if unrotted_sel[idx] {
+                    DropReason::ContextRot
+                } else if let Some(budget) = budget_tokens {
+                    let closure_raw: usize =
+                        graph.ancestors[idx].iter().map(|&a| atoms[a].tokens).sum();
+                    if closure_raw > budget {
+                        DropReason::BudgetExceeded
+                    } else {
+                        DropReason::BelowShadowPrice
+                    }
+                } else {
+                    DropReason::BelowShadowPrice
+                };
+                dropped.insert(atom.id.clone(), reason);
+            }
+        }
+
+        Ok(CompiledPacket {
+            selected_ids,
+            dropped,
+            raw_tokens: final_run.raw_tokens,
+            effective_tokens: final_run.effective_tokens,
+            cache_savings_tokens,
+            total_utility: final_run.total_utility,
+            implied_lambda,
+        })
     }
 
     /// Evaluate write-side amortization `PV_reads - lambda * write_tokens > 0`.

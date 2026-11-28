@@ -7,6 +7,7 @@ from ._kantor import (
     ContextCompiler,
     DropReason,
     MemoryEntry,
+    OverlapPenalty,
     TrustTier,
     WriteDecision,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "ContextCompiler",
     "DropReason",
     "MemoryEntry",
+    "OverlapPenalty",
     "TrustTier",
     "WriteDecision",
 ]

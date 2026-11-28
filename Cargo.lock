@@ -31,7 +31,7 @@ dependencies = [
 
 [[package]]
 name = "kantor"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "thiserror",
@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "kantor-py"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "kantor",
  "pyo3",

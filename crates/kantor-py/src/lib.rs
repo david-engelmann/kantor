@@ -4,7 +4,8 @@ use kantor::{
     CompactionPlan as CoreCompactionPlan, CompiledPacket as CoreCompiledPacket,
     ContextAtom as CoreContextAtom, ContextCompiler as CoreContextCompiler,
     DropReason as CoreDropReason, KantorError, MemoryEntry as CoreMemoryEntry,
-    TrustTier as CoreTrustTier, WriteDecision as CoreWriteDecision,
+    OverlapPenalty as CoreOverlapPenalty, TrustTier as CoreTrustTier,
+    WriteDecision as CoreWriteDecision,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -248,6 +249,43 @@ impl PyMemoryEntry {
             self.inner.expected_reads,
             self.inner.gain_per_read,
             self.inner.decay_rate
+        )
+    }
+}
+
+#[pyclass(name = "OverlapPenalty", module = "kantor", frozen)]
+#[derive(Debug, Clone)]
+pub struct PyOverlapPenalty {
+    pub(crate) inner: CoreOverlapPenalty,
+}
+
+#[pymethods]
+impl PyOverlapPenalty {
+    #[new]
+    fn new(atom_a: String, atom_b: String, penalty: f64) -> PyResult<Self> {
+        let inner = CoreOverlapPenalty::new(atom_a, atom_b, penalty).map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn atom_a(&self) -> &str {
+        &self.inner.atom_a
+    }
+
+    #[getter]
+    fn atom_b(&self) -> &str {
+        &self.inner.atom_b
+    }
+
+    #[getter]
+    fn penalty(&self) -> f64 {
+        self.inner.penalty
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "OverlapPenalty(atom_a={:?}, atom_b={:?}, penalty={})",
+            self.inner.atom_a, self.inner.atom_b, self.inner.penalty
         )
     }
 }
@@ -511,6 +549,24 @@ impl PyContextCompiler {
             .collect())
     }
 
+    #[pyo3(signature = (atoms, overlaps, budget_tokens=None))]
+    fn compile_with_overlaps(
+        &self,
+        py: Python<'_>,
+        atoms: Vec<PyContextAtom>,
+        overlaps: Vec<PyOverlapPenalty>,
+        budget_tokens: Option<isize>,
+    ) -> PyResult<PyCompiledPacket> {
+        let parsed_budget = parse_opt_usize(budget_tokens, "budget_tokens")?;
+        let core_atoms: Vec<CoreContextAtom> = atoms.into_iter().map(|a| a.inner).collect();
+        let core_ov: Vec<CoreOverlapPenalty> = overlaps.into_iter().map(|o| o.inner).collect();
+        let inner_ref = &self.inner;
+        let inner = py
+            .allow_threads(|| inner_ref.compile_with_overlaps(&core_atoms, &core_ov, parsed_budget))
+            .map_err(to_py_err)?;
+        Ok(PyCompiledPacket { inner })
+    }
+
     #[pyo3(signature = (write_tokens, expected_reads, gain_per_read, decay_rate=0.0))]
     fn should_write(
         &self,
@@ -570,6 +626,7 @@ fn _kantor(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyDropReason>()?;
     m.add_class::<PyContextAtom>()?;
     m.add_class::<PyMemoryEntry>()?;
+    m.add_class::<PyOverlapPenalty>()?;
     m.add_class::<PyCompactionPlan>()?;
     m.add_class::<PyCompiledPacket>()?;
     m.add_class::<PyWriteDecision>()?;
