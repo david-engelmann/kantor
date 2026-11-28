@@ -54,6 +54,6 @@
     <text x="28" y="214" fill="#F87171" class="mono l5">Naive Top-K (&lt;=4k)            3943.8         4218.0          15.155              84.3%</text>
     <text x="28" y="236" fill="#94A3B8" class="mono l6">Full 3-Hop Dump              13401.3        14416.5          43.752               0.0%</text>
     <text x="28" y="258" fill="#334155" class="mono l7">----------------------------------------------------------------------------------------</text>
-    <text x="28" y="280" fill="#6EE7B7" class="mono l8">✓ 100.3% utility at 19.0% effective cost &amp; 100% spam rejected (25.75 ms)</text>
+    <text x="28" y="280" fill="#6EE7B7" class="mono l8">✓ 100.3% utility at 19.0% effective cost &amp; 100% spam rejected</text>
   </g>
 </svg>

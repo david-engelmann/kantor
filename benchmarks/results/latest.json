@@ -1,0 +1,32 @@
+{
+  "bench_script": "benchmarks/bench_depth_law.py",
+  "iqr_library_ms": [
+    17.965,
+    60.005
+  ],
+  "machine": {
+    "cpu": "Apple M3 Max",
+    "loadavg": [
+      112.26904296875,
+      103.4033203125,
+      115.544921875
+    ],
+    "platform": "macOS-14.6-arm64-arm-64bit",
+    "python": "3.12.7",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew)"
+  },
+  "measured_at_parent_sha": "16d61c3",
+  "measured_on": "2026-11-28",
+  "median_library_ms": 35.18,
+  "median_wall_ms": 67.15,
+  "repo": "kantor",
+  "runs_library_ms": [
+    22.9,
+    64.04,
+    35.18,
+    13.03,
+    55.97
+  ],
+  "stdout": "kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)\nRuntime: 35.18 ms\nWall time: 67.15 ms (incl. baselines & data generation)\n----------------------------------------------------------------------------------------\nCompiler                 Avg Raw Tok   Avg Eff Cost   Retained Util      Untrusted Rej\n----------------------------------------------------------------------------------------\nkantor (Lagrangian)           3730.0         2740.0          43.884             100.0%\nNaive Top-K (<=4k)            3943.8         4218.0          15.155              84.3%\nFull 3-Hop Dump              13401.3        14416.5          43.752               0.0%\n----------------------------------------------------------------------------------------\n",
+  "version": "0.3.0"
+}

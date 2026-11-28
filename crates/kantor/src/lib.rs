@@ -1683,4 +1683,33 @@ mod tests {
         let rt = ContextCompiler::from_bytes(&compiler.to_bytes()).unwrap();
         assert_eq!(compiler, rt);
     }
+
+    #[test]
+    fn readme_v030_snippet() {
+        let compiler = ContextCompiler::new(0.02, 0.1, 1.5, None, 0.0).unwrap();
+        let atom = |id: &str, gain: f64| {
+            ContextAtom::new(
+                id,
+                100,
+                gain,
+                0,
+                1.0,
+                None,
+                false,
+                TrustTier::Internal,
+                vec![],
+            )
+            .unwrap()
+        };
+        let atoms = vec![
+            atom("chunk_a", 6.0),
+            atom("chunk_a_dup", 5.8),
+            atom("chunk_b", 4.5),
+        ];
+        let overlaps = vec![OverlapPenalty::new("chunk_a", "chunk_a_dup", 4.8).unwrap()];
+        let pkt = compiler
+            .compile_with_overlaps(&atoms, &overlaps, Some(200))
+            .unwrap();
+        assert!(!pkt.selected_ids.contains(&"chunk_a_dup".to_owned()));
+    }
 }

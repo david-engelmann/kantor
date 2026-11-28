@@ -107,6 +107,39 @@ fn main() -> Result<(), kantor::KantorError> {
 }
 ```
 
+### New in v0.3.0: Near-Duplicate Discounting (`compile_with_overlaps`)
+
+```python
+from kantor import ContextAtom, ContextCompiler, OverlapPenalty
+
+compiler = ContextCompiler(shadow_price=0.02)
+atoms = [
+    ContextAtom("chunk_a", tokens=100, expected_gain=6.0),
+    ContextAtom("chunk_a_dup", tokens=100, expected_gain=5.8),
+    ContextAtom("chunk_b", tokens=100, expected_gain=4.5),
+]
+pkt = compiler.compile_with_overlaps(
+    atoms, [OverlapPenalty("chunk_a", "chunk_a_dup", penalty=4.8)], budget_tokens=200
+)
+print(pkt.selected_ids)  # ['chunk_a', 'chunk_b']: the near-duplicate is discounted out
+```
+
+```rust
+use kantor::{ContextAtom, ContextCompiler, OverlapPenalty, TrustTier};
+
+let compiler = ContextCompiler::new(0.02, 0.1, 1.5, None, 0.0).unwrap();
+let atom = |id: &str, gain: f64| {
+    ContextAtom::new(id, 100, gain, 0, 1.0, None, false, TrustTier::Internal, vec![]).unwrap()
+};
+let atoms = vec![atom("chunk_a", 6.0), atom("chunk_a_dup", 5.8), atom("chunk_b", 4.5)];
+let overlaps = vec![OverlapPenalty::new("chunk_a", "chunk_a_dup", 4.8).unwrap()];
+let pkt = compiler.compile_with_overlaps(&atoms, &overlaps, Some(200)).unwrap();
+assert!(!pkt.selected_ids.contains(&"chunk_a_dup".to_owned()));
+```
+
+> [!NOTE]
+> This is a greedy closure heuristic with marginal overlap deduction; no approximation guarantee is claimed. Redundant drops currently report `DropReason.BelowShadowPrice` (a dedicated `Redundant` reason is planned for v0.4).
+
 ---
 
 ## Architecture & Compilation Pipeline
@@ -146,7 +179,9 @@ flowchart LR
 | `DropReason` | `BelowShadowPrice \| ContextRot \| BudgetExceeded` | Counterfactual exclusion reason for dropped atoms. |
 | `ContextAtom` | `(id, tokens, expected_gain, hop_depth=0, branching_factor=1.0, cache_prefix_group=None, is_cached_prefix=False, trust_tier=Trusted, dependencies=None)` | Candidate context unit with structural dependencies. |
 | `ContextCompiler` | `(shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0)` | Exact Picard Dinic $s$-$t$ min-cut + Lagrangian prompt & memory compiler (`pickle`-able). |
+| `OverlapPenalty` | `(atom_a, atom_b, penalty)` | Pairwise submodular redundancy penalty applied when both chunks are co-selected. |
 | `compiler.compile` / `compile_batch` | `(atoms \| workloads, budget_tokens=None) -> CompiledPacket \| list` | Returns `selected_ids`, `dropped`, `raw_tokens`, `effective_tokens`, `cache_savings_tokens`, `total_utility`, `implied_lambda`. |
+| `compiler.compile_with_overlaps` | `(atoms, overlaps, budget_tokens=None) -> CompiledPacket` | Submodular overlap-discounted dependency-closed context compilation under optional token budget. |
 | `compiler.should_write` | `(write_tokens, expected_reads, gain_per_read, decay_rate=0.0) -> WriteDecision` | Evaluates discounted multi-read NPV against write shadow cost. |
 | `compiler.compact_memory` | `(entries, capacity_tokens=None) -> CompactionPlan` | Shadow-priced retention & eviction across `MemoryEntry` items under a long-term memory cap. |
 
@@ -158,7 +193,6 @@ Reproduce locally with `./.venv/bin/python benchmarks/bench_depth_law.py`:
 
 ```text
 kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)
-Runtime: 25.75 ms
 ----------------------------------------------------------------------------------------
 Compiler                 Avg Raw Tok   Avg Eff Cost   Retained Util      Untrusted Rej
 ----------------------------------------------------------------------------------------
@@ -167,6 +201,10 @@ Naive Top-K (<=4k)            3943.8         4218.0          15.155             
 Full 3-Hop Dump              13401.3        14416.5          43.752               0.0%
 ----------------------------------------------------------------------------------------
 ```
+
+<!-- bench-provenance:start -->
+> **Library time:** median **35.18 ms** (IQR 17.96–60.01 ms) over 5 runs · wall time 67.15 ms · Apple M3 Max · rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew) · Python 3.12.7 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+<!-- bench-provenance:end -->
 
 ---
 

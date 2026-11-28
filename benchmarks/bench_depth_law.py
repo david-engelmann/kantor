@@ -179,12 +179,14 @@ def evaluate_selection(
 
 
 def main() -> None:
+    t_wall0 = time.perf_counter()
     cache_discount = 0.10
     untrusted_surcharge = 1.60
     rot_threshold = 3_600
     rot_rate = 1.20
     budget = 4_000
 
+    t_lib = time.perf_counter()
     compiler = ContextCompiler(
         shadow_price=0.0085,
         cache_discount=cache_discount,
@@ -192,6 +194,7 @@ def main() -> None:
         rot_threshold=rot_threshold,
         rot_rate=rot_rate,
     )
+    lib_s = time.perf_counter() - t_lib
 
     n_workloads = 50
     workloads = [build_workload(q) for q in range(n_workloads)]
@@ -201,8 +204,10 @@ def main() -> None:
         "full_3hop": [0.0, 0.0, 0.0, 0, 0],
     }
 
-    t0 = time.perf_counter()
+    t_lib = time.perf_counter()
     compiled_packets = compiler.compile_batch(workloads, budget_tokens=budget)
+    lib_s += time.perf_counter() - t_lib
+
     for atoms, pkt in zip(workloads, compiled_packets):
         r, e, u, rej, tot_u = evaluate_selection(
             atoms, pkt.selected_ids, cache_discount, untrusted_surcharge, rot_threshold, rot_rate
@@ -241,10 +246,12 @@ def main() -> None:
         totals["full_3hop"][3] += rej
         totals["full_3hop"][4] += tot_u
 
-    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    elapsed_ms = lib_s * 1000.0
+    wall_ms = (time.perf_counter() - t_wall0) * 1000.0
 
     print("kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)")
     print(f"Runtime: {elapsed_ms:.2f} ms")
+    print(f"Wall time: {wall_ms:.2f} ms (incl. baselines & data generation)")
     print("-" * 88)
     print(
         f"{'Compiler':<22} {'Avg Raw Tok':>13} {'Avg Eff Cost':>14} {'Retained Util':>15} {'Untrusted Rej':>18}"
