@@ -1,0 +1,226 @@
+{
+  "index_seconds_total": 307.03,
+  "index_seconds_per_doc": {
+    "M1": 22.99,
+    "M2": 19.51,
+    "M3": 37.29,
+    "M4": 38.39,
+    "M5": 30.61,
+    "M6": 22.95,
+    "A1": 20.58,
+    "A2": 23.67,
+    "A3": 19.12,
+    "A4": 22.8,
+    "A5": 23.72,
+    "A6": 25.42
+  },
+  "graph_nodes": 37,
+  "graph_edges": 29,
+  "ppr_typed": {
+    "hits": 3,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": null,
+        "expected": "Vickrey auction",
+        "hit": false
+      },
+      {
+        "id": "Q2",
+        "top": null,
+        "expected": "Disclosure Audit",
+        "hit": false
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": null,
+        "expected": "SplitMix Sweep",
+        "hit": false
+      },
+      {
+        "id": "Q6",
+        "top": "Morning Glory",
+        "expected": "Morning Glory",
+        "hit": true
+      }
+    ]
+  },
+  "ppr_topology_only": {
+    "hits": 3,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey Auction",
+        "expected": "Vickrey auction",
+        "hit": false
+      },
+      {
+        "id": "Q2",
+        "top": null,
+        "expected": "Disclosure Audit",
+        "hit": false
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": null,
+        "expected": "SplitMix Sweep",
+        "hit": false
+      },
+      {
+        "id": "Q6",
+        "top": "Morning Glory",
+        "expected": "Morning Glory",
+        "hit": true
+      }
+    ]
+  },
+  "lightrag_types": {
+    "Ada Lovelace": "person",
+    "Engines": "content",
+    "Charles Babbage": "person",
+    "Ingrid Bergman": "person",
+    "Alfred Hitchcock": "person",
+    "Night Signals": "content",
+    "Paper Moons": "content",
+    "Ryan O'Neal": "person",
+    "Tatum O'Neal": "person",
+    "The Daily Chronicle": "organization",
+    "Signals in the Dark": "content",
+    "Katharine Hepburn": "person",
+    "Morning Glory": "content",
+    "Lowell Sherman": "person",
+    "Variety": "content",
+    "Code City": "content",
+    "Ada Wong": "person",
+    "Shenzhen": "location",
+    "Lin Zhao": "person",
+    "Hermes": "person",
+    "Vickrey Auction": "event",
+    "Common Random Numbers": "method",
+    "Ada": "person",
+    "Myerson Auction Mechanism": "concept",
+    "SplitMix Sweep": "method",
+    "Lark": "creature",
+    "Dutch Auction": "concept",
+    "Efficiency Ledger": "concept",
+    "Mira": "person",
+    "Sealed-Bid Auction": "event",
+    "English Auction": "event",
+    "Walrasian Clearinghouse": "organization",
+    "Noor": "person",
+    "Robustness Gauntlet": "event",
+    "Agent Piotr": "person",
+    "Scoring Auction": "event",
+    "Disclosure Audit": "method"
+  },
+  "ppr_typed_casefold": {
+    "hits": 5,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey auction",
+        "expected": "Vickrey auction",
+        "hit": true
+      },
+      {
+        "id": "Q2",
+        "top": "Disclosure Audit",
+        "expected": "Disclosure Audit",
+        "hit": true
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": null,
+        "expected": "SplitMix Sweep",
+        "hit": false
+      },
+      {
+        "id": "Q6",
+        "top": "Morning Glory",
+        "expected": "Morning Glory",
+        "hit": true
+      }
+    ]
+  },
+  "ppr_topology_only_casefold": {
+    "hits": 5,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey auction",
+        "expected": "Vickrey auction",
+        "hit": true
+      },
+      {
+        "id": "Q2",
+        "top": "Disclosure Audit",
+        "expected": "Disclosure Audit",
+        "hit": true
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": null,
+        "expected": "SplitMix Sweep",
+        "hit": false
+      },
+      {
+        "id": "Q6",
+        "top": "Morning Glory",
+        "expected": "Morning Glory",
+        "hit": true
+      }
+    ]
+  }
+}

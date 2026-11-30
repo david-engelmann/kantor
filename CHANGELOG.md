@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Census charges A2 and G3 executed (docs/ogs-a2-g3.md):
+  GLiNER2.5 with OGS-derived schemas over a fixed 12-document
+  corpus scores entity F1 0.827 strict (0.946 span-only) and
+  relation F1 0.566 against hand-checked gold; the G3 pipeline
+  comparison puts kantor's compile (sub-millisecond to 62 ms,
+  packet utility 81.0 vs gold 83.5 at a binding budget) beside
+  LightRAG indexing (307 s, PPR 5/6) and Cognee cognify
+  (209 s, PPR 4/6 typed over its raw graph), with HippoRAG's
+  Personalized PageRank as the common query-side reference.
+  Artifacts under examples/ogs (a2-*, g3_*).
 - Phase 1 correctness hardening (brief §5, gates G1–G4):
   `crates/kantor/tests/phase1_oracles.rs` (8 tests) checks the
   dependency-closure selection against brute-force enumeration

@@ -1,0 +1,206 @@
+{
+  "ppr_extracted": {
+    "hits": 4,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey auction",
+        "expected": "Vickrey auction",
+        "hit": true
+      },
+      {
+        "id": "Q2",
+        "top": "Disclosure Audit benchmark",
+        "expected": "Disclosure Audit",
+        "hit": false
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": "SplitMix Sweep",
+        "expected": "SplitMix Sweep",
+        "hit": true
+      },
+      {
+        "id": "Q6",
+        "top": null,
+        "expected": "Morning Glory",
+        "hit": false
+      }
+    ]
+  },
+  "ppr_gold": {
+    "hits": 6,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey auction",
+        "expected": "Vickrey auction",
+        "hit": true
+      },
+      {
+        "id": "Q2",
+        "top": "Disclosure Audit",
+        "expected": "Disclosure Audit",
+        "hit": true
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": "SplitMix Sweep",
+        "expected": "SplitMix Sweep",
+        "hit": true
+      },
+      {
+        "id": "Q6",
+        "top": "Morning Glory",
+        "expected": "Morning Glory",
+        "hit": true
+      }
+    ]
+  },
+  "compile_extracted_b260": {
+    "budget": 260,
+    "atoms_offered": 62,
+    "relations_admitted": 27,
+    "atoms_selected": 60,
+    "utility": 132.5,
+    "raw_tokens": 254,
+    "compile_seconds": 0.0003
+  },
+  "compile_gold_b260": {
+    "budget": 260,
+    "atoms_offered": 59,
+    "relations_admitted": 24,
+    "atoms_selected": 59,
+    "utility": 130.0,
+    "raw_tokens": 249,
+    "compile_seconds": 0.0001
+  },
+  "compile_extracted_b120": {
+    "budget": 120,
+    "atoms_offered": 62,
+    "relations_admitted": 27,
+    "atoms_selected": 39,
+    "utility": 81.0,
+    "raw_tokens": 117,
+    "compile_seconds": 0.062
+  },
+  "compile_gold_b120": {
+    "budget": 120,
+    "atoms_offered": 59,
+    "relations_admitted": 24,
+    "atoms_selected": 40,
+    "utility": 83.5,
+    "raw_tokens": 120,
+    "compile_seconds": 0.0003
+  },
+  "ppr_gold_topology_only": {
+    "hits": 6,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey auction",
+        "expected": "Vickrey auction",
+        "hit": true
+      },
+      {
+        "id": "Q2",
+        "top": "Disclosure Audit",
+        "expected": "Disclosure Audit",
+        "hit": true
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": "SplitMix Sweep",
+        "expected": "SplitMix Sweep",
+        "hit": true
+      },
+      {
+        "id": "Q6",
+        "top": "Morning Glory",
+        "expected": "Morning Glory",
+        "hit": true
+      }
+    ]
+  },
+  "ppr_extracted_topology_only": {
+    "hits": 4,
+    "of": 6,
+    "rows": [
+      {
+        "id": "Q1",
+        "top": "Vickrey auction",
+        "expected": "Vickrey auction",
+        "hit": true
+      },
+      {
+        "id": "Q2",
+        "top": "Piotr",
+        "expected": "Disclosure Audit",
+        "hit": false
+      },
+      {
+        "id": "Q3",
+        "top": "Engines",
+        "expected": "Engines",
+        "hit": true
+      },
+      {
+        "id": "Q4",
+        "top": "Night Signals",
+        "expected": "Night Signals",
+        "hit": true
+      },
+      {
+        "id": "Q5",
+        "top": "SplitMix Sweep",
+        "expected": "SplitMix Sweep",
+        "hit": true
+      },
+      {
+        "id": "Q6",
+        "top": null,
+        "expected": "Morning Glory",
+        "hit": false
+      }
+    ]
+  }
+}

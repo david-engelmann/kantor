@@ -1,0 +1,406 @@
+{
+  "model": "fastino/gliner2.5-base-v1",
+  "load_seconds": 254.18434143066406,
+  "docs": [
+    {
+      "id": "M1",
+      "seconds": 55.52843713760376,
+      "raw": {
+        "entities": {
+          "Actor": [
+            "Ada Lovelace"
+          ],
+          "Person": [
+            "Charles Babbage"
+          ],
+          "Movie": [
+            "Engines"
+          ],
+          "Review": []
+        },
+        "relation_extraction": {
+          "ACTED_IN": [
+            [
+              "Ada Lovelace",
+              "Engines"
+            ]
+          ],
+          "DIRECTED": [
+            [
+              "Ada Lovelace",
+              "Engines"
+            ],
+            [
+              "Ada Lovelace",
+              "Charles Babbage"
+            ]
+          ],
+          "REVIEWED": [
+            [
+              "Ada Lovelace",
+              "Engines"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "M2",
+      "seconds": 77.38311648368835,
+      "raw": {
+        "entities": {
+          "Actor": [
+            "Ingrid Bergman"
+          ],
+          "Person": [
+            "Alfred Hitchcock"
+          ],
+          "Movie": [
+            "Night Signals"
+          ],
+          "Review": []
+        },
+        "relation_extraction": {
+          "ACTED_IN": [
+            [
+              "Ingrid Bergman",
+              "Night Signals"
+            ]
+          ],
+          "DIRECTED": [
+            [
+              "Ingrid Bergman",
+              "Night Signals"
+            ],
+            [
+              "Ingrid Bergman",
+              "Alfred Hitchcock"
+            ]
+          ],
+          "REVIEWED": [
+            [
+              "Ingrid Bergman",
+              "Night Signals"
+            ],
+            [
+              "Night Signals",
+              "Alfred Hitchcock"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "M3",
+      "seconds": 59.905168771743774,
+      "raw": {
+        "entities": {
+          "Actor": [
+            "Ryan O'Neal",
+            "Tatum O'Neal"
+          ],
+          "Person": [],
+          "Movie": [
+            "Paper Moons"
+          ],
+          "Review": []
+        },
+        "relation_extraction": {
+          "ACTED_IN": [
+            [
+              "Ryan O'Neal",
+              "Paper Moons"
+            ],
+            [
+              "Tatum O'Neal",
+              "Paper Moons"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "M4",
+      "seconds": 66.6215226650238,
+      "raw": {
+        "entities": {
+          "Actor": [],
+          "Person": [],
+          "Movie": [
+            "Night Signals"
+          ],
+          "Review": [
+            "Signals in the Dark"
+          ]
+        },
+        "relation_extraction": {
+          "REVIEWED": [
+            [
+              "Signals in the Dark",
+              "Night Signals"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "M5",
+      "seconds": 59.983373165130615,
+      "raw": {
+        "entities": {
+          "Actor": [
+            "Katharine Hepburn"
+          ],
+          "Person": [
+            "Lowell Sherman"
+          ],
+          "Movie": [
+            "Morning Glory"
+          ],
+          "Review": [
+            "Hepburn Ascendant"
+          ]
+        },
+        "relation_extraction": {
+          "ACTED_IN": [
+            [
+              "Katharine Hepburn",
+              "Morning Glory"
+            ]
+          ],
+          "DIRECTED": [
+            [
+              "Katharine Hepburn",
+              "Morning Glory"
+            ]
+          ],
+          "REVIEWED": [
+            [
+              "Katharine Hepburn",
+              "Morning Glory"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "M6",
+      "seconds": 41.48685097694397,
+      "raw": {
+        "entities": {
+          "Actor": [
+            "Ada Wong"
+          ],
+          "Person": [
+            "Lin Zhao",
+            "Ada Wong"
+          ],
+          "Movie": [
+            "Code City"
+          ],
+          "Review": []
+        },
+        "relation_extraction": {
+          "DIRECTED": [
+            [
+              "Code City",
+              "Shenzhen"
+            ]
+          ],
+          "REVIEWED": [
+            [
+              "Code City",
+              "Shenzhen"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "A1",
+      "seconds": 47.18568420410156,
+      "raw": {
+        "entities": {
+          "Agent": [
+            "Hermes"
+          ],
+          "Benchmark": [
+            "Vickrey auction"
+          ],
+          "Mechanism": [
+            "Common Random Numbers harness"
+          ]
+        },
+        "relation_extraction": {
+          "EVALUATED_BY": [
+            [
+              "Vickrey auction",
+              "Common Random Numbers harness"
+            ]
+          ],
+          "PARTICIPATES_IN": [
+            [
+              "Hermes",
+              "Vickrey auction"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "A2",
+      "seconds": 46.90204381942749,
+      "raw": {
+        "entities": {
+          "Agent": [
+            "Ada"
+          ],
+          "Benchmark": [
+            "SplitMix Sweep"
+          ],
+          "Mechanism": [
+            "Myerson auction"
+          ]
+        },
+        "relation_extraction": {
+          "EVALUATED_BY": [
+            [
+              "Myerson auction",
+              "SplitMix Sweep"
+            ]
+          ],
+          "PARTICIPATES_IN": [
+            [
+              "Ada",
+              "Myerson auction"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "A3",
+      "seconds": 48.61446166038513,
+      "raw": {
+        "entities": {
+          "Agent": [
+            "Lark"
+          ],
+          "Benchmark": [
+            "Efficiency Ledger benchmark"
+          ],
+          "Mechanism": [
+            "Dutch auction"
+          ]
+        },
+        "relation_extraction": {
+          "EVALUATED_BY": [
+            [
+              "Dutch auction",
+              "Efficiency Ledger benchmark"
+            ]
+          ],
+          "PARTICIPATES_IN": [
+            [
+              "Lark",
+              "Dutch auction"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "A4",
+      "seconds": 37.985084772109985,
+      "raw": {
+        "entities": {
+          "Agent": [
+            "Mira"
+          ],
+          "Benchmark": [
+            "sealed-bid auction",
+            "English auction"
+          ],
+          "Mechanism": []
+        },
+        "relation_extraction": {
+          "EVALUATED_BY": [
+            [
+              "Mira",
+              "sealed-bid auction"
+            ]
+          ],
+          "PARTICIPATES_IN": [
+            [
+              "Mira",
+              "English auction"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "A5",
+      "seconds": 48.90738487243652,
+      "raw": {
+        "entities": {
+          "Agent": [
+            "Noor"
+          ],
+          "Benchmark": [
+            "Robustness Gauntlet"
+          ],
+          "Mechanism": [
+            "Walrasian clearinghouse"
+          ]
+        },
+        "relation_extraction": {
+          "EVALUATED_BY": [
+            [
+              "Walrasian clearinghouse",
+              "Robustness Gauntlet"
+            ]
+          ],
+          "PARTICIPATES_IN": [
+            [
+              "Noor",
+              "Walrasian clearinghouse"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "A6",
+      "seconds": 69.32002878189087,
+      "raw": {
+        "entities": {
+          "Agent": [
+            "Piotr"
+          ],
+          "Benchmark": [
+            "Disclosure Audit benchmark"
+          ],
+          "Mechanism": [
+            "scoring auction",
+            "Vickrey auction"
+          ]
+        },
+        "relation_extraction": {
+          "EVALUATED_BY": [
+            [
+              "scoring auction",
+              "Disclosure Audit benchmark"
+            ]
+          ],
+          "PARTICIPATES_IN": [
+            [
+              "Piotr",
+              "scoring auction"
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

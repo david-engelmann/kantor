@@ -1,0 +1,563 @@
+{
+  "model": "fastino/gliner2.5-base-v1",
+  "load_seconds": 254.18434143066406,
+  "extract_seconds_total": 659.82,
+  "entities_strict": {
+    "precision": 0.8158,
+    "recall": 0.8378,
+    "f1": 0.8267,
+    "tp": 31,
+    "fp": 7,
+    "fn": 6
+  },
+  "entities_span_only": {
+    "precision": 0.9459,
+    "recall": 0.9459,
+    "f1": 0.9459,
+    "tp": 35,
+    "fp": 2,
+    "fn": 2
+  },
+  "relations_strict": {
+    "precision": 0.5172,
+    "recall": 0.625,
+    "f1": 0.566,
+    "tp": 15,
+    "fp": 14,
+    "fn": 9
+  },
+  "per_doc": {
+    "M1": {
+      "ent_tp": 3,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 3,
+      "rel_tp": 1,
+      "rel_fp": 3,
+      "rel_fn": 1,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [
+        [
+          "DIRECTED",
+          "Ada Lovelace",
+          "Charles Babbage"
+        ],
+        [
+          "DIRECTED",
+          "Ada Lovelace",
+          "Engines"
+        ],
+        [
+          "REVIEWED",
+          "Ada Lovelace",
+          "Engines"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "DIRECTED",
+          "Charles Babbage",
+          "Engines"
+        ]
+      ]
+    },
+    "M2": {
+      "ent_tp": 3,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 3,
+      "rel_tp": 1,
+      "rel_fp": 4,
+      "rel_fn": 1,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [
+        [
+          "DIRECTED",
+          "Ingrid Bergman",
+          "Alfred Hitchcock"
+        ],
+        [
+          "DIRECTED",
+          "Ingrid Bergman",
+          "Night Signals"
+        ],
+        [
+          "REVIEWED",
+          "Ingrid Bergman",
+          "Night Signals"
+        ],
+        [
+          "REVIEWED",
+          "Night Signals",
+          "Alfred Hitchcock"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "DIRECTED",
+          "Alfred Hitchcock",
+          "Night Signals"
+        ]
+      ]
+    },
+    "M3": {
+      "ent_tp": 3,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 3,
+      "rel_tp": 2,
+      "rel_fp": 0,
+      "rel_fn": 0,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [],
+      "rel_fn_detail": []
+    },
+    "M4": {
+      "ent_tp": 2,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 2,
+      "rel_tp": 1,
+      "rel_fp": 0,
+      "rel_fn": 0,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [],
+      "rel_fn_detail": []
+    },
+    "M5": {
+      "ent_tp": 4,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 4,
+      "rel_tp": 1,
+      "rel_fp": 2,
+      "rel_fn": 2,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [
+        [
+          "DIRECTED",
+          "Katharine Hepburn",
+          "Morning Glory"
+        ],
+        [
+          "REVIEWED",
+          "Katharine Hepburn",
+          "Morning Glory"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "DIRECTED",
+          "Lowell Sherman",
+          "Morning Glory"
+        ],
+        [
+          "REVIEWED",
+          "Hepburn Ascendant",
+          "Morning Glory"
+        ]
+      ]
+    },
+    "M6": {
+      "ent_tp": 3,
+      "ent_fp": 1,
+      "ent_fn": 0,
+      "span_tp": 3,
+      "rel_tp": 0,
+      "rel_fp": 2,
+      "rel_fn": 1,
+      "ent_fp_detail": [
+        [
+          "Ada Wong",
+          "Actor"
+        ]
+      ],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [
+        [
+          "DIRECTED",
+          "Code City",
+          "Shenzhen"
+        ],
+        [
+          "REVIEWED",
+          "Code City",
+          "Shenzhen"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "DIRECTED",
+          "Ada Wong",
+          "Code City"
+        ]
+      ]
+    },
+    "A1": {
+      "ent_tp": 1,
+      "ent_fp": 2,
+      "ent_fn": 2,
+      "span_tp": 3,
+      "rel_tp": 2,
+      "rel_fp": 0,
+      "rel_fn": 0,
+      "ent_fp_detail": [
+        [
+          "Common Random Numbers harness",
+          "Mechanism"
+        ],
+        [
+          "Vickrey auction",
+          "Benchmark"
+        ]
+      ],
+      "ent_fn_detail": [
+        [
+          "Common Random Numbers harness",
+          "Benchmark"
+        ],
+        [
+          "Vickrey auction",
+          "Mechanism"
+        ]
+      ],
+      "rel_fp_detail": [],
+      "rel_fn_detail": []
+    },
+    "A2": {
+      "ent_tp": 3,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 3,
+      "rel_tp": 2,
+      "rel_fp": 0,
+      "rel_fn": 0,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [],
+      "rel_fn_detail": []
+    },
+    "A3": {
+      "ent_tp": 2,
+      "ent_fp": 1,
+      "ent_fn": 1,
+      "span_tp": 2,
+      "rel_tp": 1,
+      "rel_fp": 1,
+      "rel_fn": 1,
+      "ent_fp_detail": [
+        [
+          "Efficiency Ledger benchmark",
+          "Benchmark"
+        ]
+      ],
+      "ent_fn_detail": [
+        [
+          "Efficiency Ledger",
+          "Benchmark"
+        ]
+      ],
+      "rel_fp_detail": [
+        [
+          "EVALUATED_BY",
+          "Dutch auction",
+          "Efficiency Ledger benchmark"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "EVALUATED_BY",
+          "Dutch auction",
+          "Efficiency Ledger"
+        ]
+      ]
+    },
+    "A4": {
+      "ent_tp": 1,
+      "ent_fp": 2,
+      "ent_fn": 2,
+      "span_tp": 3,
+      "rel_tp": 1,
+      "rel_fp": 1,
+      "rel_fn": 1,
+      "ent_fp_detail": [
+        [
+          "English auction",
+          "Benchmark"
+        ],
+        [
+          "sealed-bid auction",
+          "Benchmark"
+        ]
+      ],
+      "ent_fn_detail": [
+        [
+          "English auction",
+          "Mechanism"
+        ],
+        [
+          "sealed-bid auction",
+          "Mechanism"
+        ]
+      ],
+      "rel_fp_detail": [
+        [
+          "EVALUATED_BY",
+          "Mira",
+          "sealed-bid auction"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "PARTICIPATES_IN",
+          "Mira",
+          "sealed-bid auction"
+        ]
+      ]
+    },
+    "A5": {
+      "ent_tp": 3,
+      "ent_fp": 0,
+      "ent_fn": 0,
+      "span_tp": 3,
+      "rel_tp": 2,
+      "rel_fp": 0,
+      "rel_fn": 0,
+      "ent_fp_detail": [],
+      "ent_fn_detail": [],
+      "rel_fp_detail": [],
+      "rel_fn_detail": []
+    },
+    "A6": {
+      "ent_tp": 3,
+      "ent_fp": 1,
+      "ent_fn": 1,
+      "span_tp": 3,
+      "rel_tp": 1,
+      "rel_fp": 1,
+      "rel_fn": 2,
+      "ent_fp_detail": [
+        [
+          "Disclosure Audit benchmark",
+          "Benchmark"
+        ]
+      ],
+      "ent_fn_detail": [
+        [
+          "Disclosure Audit",
+          "Benchmark"
+        ]
+      ],
+      "rel_fp_detail": [
+        [
+          "EVALUATED_BY",
+          "scoring auction",
+          "Disclosure Audit benchmark"
+        ]
+      ],
+      "rel_fn_detail": [
+        [
+          "EVALUATED_BY",
+          "Vickrey auction",
+          "Disclosure Audit"
+        ],
+        [
+          "EVALUATED_BY",
+          "scoring auction",
+          "Disclosure Audit"
+        ]
+      ]
+    }
+  },
+  "extracted_graph": {
+    "triples": [
+      [
+        "Ada Lovelace",
+        "ACTED_IN",
+        "Engines"
+      ],
+      [
+        "Ada Lovelace",
+        "DIRECTED",
+        "Charles Babbage"
+      ],
+      [
+        "Ada Lovelace",
+        "REVIEWED",
+        "Engines"
+      ],
+      [
+        "Ada Lovelace",
+        "DIRECTED",
+        "Engines"
+      ],
+      [
+        "Ingrid Bergman",
+        "DIRECTED",
+        "Alfred Hitchcock"
+      ],
+      [
+        "Ingrid Bergman",
+        "DIRECTED",
+        "Night Signals"
+      ],
+      [
+        "Ingrid Bergman",
+        "ACTED_IN",
+        "Night Signals"
+      ],
+      [
+        "Ingrid Bergman",
+        "REVIEWED",
+        "Night Signals"
+      ],
+      [
+        "Night Signals",
+        "REVIEWED",
+        "Alfred Hitchcock"
+      ],
+      [
+        "Tatum O'Neal",
+        "ACTED_IN",
+        "Paper Moons"
+      ],
+      [
+        "Ryan O'Neal",
+        "ACTED_IN",
+        "Paper Moons"
+      ],
+      [
+        "Signals in the Dark",
+        "REVIEWED",
+        "Night Signals"
+      ],
+      [
+        "Katharine Hepburn",
+        "DIRECTED",
+        "Morning Glory"
+      ],
+      [
+        "Katharine Hepburn",
+        "REVIEWED",
+        "Morning Glory"
+      ],
+      [
+        "Katharine Hepburn",
+        "ACTED_IN",
+        "Morning Glory"
+      ],
+      [
+        "Code City",
+        "DIRECTED",
+        "Shenzhen"
+      ],
+      [
+        "Code City",
+        "REVIEWED",
+        "Shenzhen"
+      ],
+      [
+        "Vickrey auction",
+        "EVALUATED_BY",
+        "Common Random Numbers harness"
+      ],
+      [
+        "Hermes",
+        "PARTICIPATES_IN",
+        "Vickrey auction"
+      ],
+      [
+        "Myerson auction",
+        "EVALUATED_BY",
+        "SplitMix Sweep"
+      ],
+      [
+        "Ada",
+        "PARTICIPATES_IN",
+        "Myerson auction"
+      ],
+      [
+        "Lark",
+        "PARTICIPATES_IN",
+        "Dutch auction"
+      ],
+      [
+        "Dutch auction",
+        "EVALUATED_BY",
+        "Efficiency Ledger benchmark"
+      ],
+      [
+        "Mira",
+        "PARTICIPATES_IN",
+        "English auction"
+      ],
+      [
+        "Mira",
+        "EVALUATED_BY",
+        "sealed-bid auction"
+      ],
+      [
+        "Noor",
+        "PARTICIPATES_IN",
+        "Walrasian clearinghouse"
+      ],
+      [
+        "Walrasian clearinghouse",
+        "EVALUATED_BY",
+        "Robustness Gauntlet"
+      ],
+      [
+        "scoring auction",
+        "EVALUATED_BY",
+        "Disclosure Audit benchmark"
+      ],
+      [
+        "Piotr",
+        "PARTICIPATES_IN",
+        "scoring auction"
+      ]
+    ],
+    "types": {
+      "Ada Lovelace": "Actor",
+      "Charles Babbage": "Person",
+      "Engines": "Movie",
+      "Night Signals": "Movie",
+      "Ingrid Bergman": "Actor",
+      "Alfred Hitchcock": "Person",
+      "Paper Moons": "Movie",
+      "Tatum O'Neal": "Actor",
+      "Ryan O'Neal": "Actor",
+      "Signals in the Dark": "Review",
+      "Hepburn Ascendant": "Review",
+      "Lowell Sherman": "Person",
+      "Katharine Hepburn": "Actor",
+      "Morning Glory": "Movie",
+      "Ada Wong": "Person",
+      "Lin Zhao": "Person",
+      "Code City": "Movie",
+      "Hermes": "Agent",
+      "Common Random Numbers harness": "Mechanism",
+      "Vickrey auction": "Mechanism",
+      "Ada": "Agent",
+      "Myerson auction": "Mechanism",
+      "SplitMix Sweep": "Benchmark",
+      "Lark": "Agent",
+      "Efficiency Ledger benchmark": "Benchmark",
+      "Dutch auction": "Mechanism",
+      "sealed-bid auction": "Benchmark",
+      "Mira": "Agent",
+      "English auction": "Benchmark",
+      "Walrasian clearinghouse": "Mechanism",
+      "Robustness Gauntlet": "Benchmark",
+      "Noor": "Agent",
+      "scoring auction": "Mechanism",
+      "Piotr": "Agent",
+      "Disclosure Audit benchmark": "Benchmark"
+    }
+  }
+}
