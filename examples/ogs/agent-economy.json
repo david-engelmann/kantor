@@ -1,0 +1,92 @@
+{
+  "description": "The domain of the agent-economics suite: agents, mechanisms, and the benchmarks that grade them.",
+  "id": "agent-economy",
+  "name": "Agent Economy",
+  "nodes": {
+    "Agent": {
+      "description": "An autonomous decision maker that bids, reports, or allocates.",
+      "label": "Agent",
+      "properties": {
+        "id": {
+          "key": true,
+          "type": "STRING"
+        },
+        "kind": {
+          "one_of": [
+            "TRUTHFUL",
+            "STRATEGIC",
+            "ADAPTIVE",
+            "ADVERSARIAL"
+          ],
+          "type": "STRING"
+        }
+      }
+    },
+    "Benchmark": {
+      "description": "A pre-registered scenario suite with banked result artifacts.",
+      "label": "Benchmark",
+      "properties": {
+        "id": {
+          "key": true,
+          "type": "STRING"
+        },
+        "seed": {
+          "must_exist": true,
+          "type": "INTEGER"
+        }
+      }
+    },
+    "Mechanism": {
+      "description": "A rule that maps agent reports to an allocation and payments.",
+      "label": "Mechanism",
+      "properties": {
+        "family": {
+          "must_exist": true,
+          "type": "STRING"
+        },
+        "id": {
+          "key": true,
+          "type": "STRING"
+        }
+      }
+    }
+  },
+  "relationships": {
+    "EVALUATED_BY": {
+      "description": "A mechanism is graded by a benchmark.",
+      "from": {
+        "label": "Mechanism",
+        "min_count": 0,
+        "node": "Mechanism"
+      },
+      "properties": {
+        "metric": {
+          "must_exist": true,
+          "type": "STRING"
+        }
+      },
+      "to": {
+        "label": "Benchmark",
+        "min_count": 1,
+        "node": "Benchmark"
+      },
+      "type": "EVALUATED_BY"
+    },
+    "PARTICIPATES_IN": {
+      "description": "An agent submits reports to a mechanism.",
+      "from": {
+        "label": "Agent",
+        "min_count": 0,
+        "node": "Agent"
+      },
+      "to": {
+        "label": "Mechanism",
+        "min_count": 1,
+        "node": "Mechanism"
+      },
+      "type": "PARTICIPATES_IN"
+    }
+  },
+  "schema": "https://neo4j.com/docs/ontology-graph-spec/1.1.0/schema.json",
+  "version": "1"
+}

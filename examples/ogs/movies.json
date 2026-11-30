@@ -1,0 +1,195 @@
+{
+  "description": "People and the films they appear in, extended with directors and reviews for the kantor OGS assessment.",
+  "extensions": {
+    "data_source_mappings": {
+      "reviews-import": [
+        {
+          "node": "Review",
+          "properties": {
+            "id": {
+              "column": "review_id"
+            },
+            "rating": {
+              "column": "stars"
+            },
+            "source": {
+              "column": "publication"
+            }
+          },
+          "table": "reviews_wire",
+          "type": "NODE"
+        }
+      ]
+    },
+    "data_source_tables": {
+      "reviews_wire": {
+        "columns": [
+          {
+            "name": "review_id",
+            "type": "STRING"
+          },
+          {
+            "name": "stars",
+            "type": "FLOAT"
+          },
+          {
+            "name": "publication",
+            "type": "STRING"
+          }
+        ],
+        "primary_keys": [
+          "review_id"
+        ],
+        "source": "external reviews feed"
+      }
+    }
+  },
+  "id": "movies",
+  "name": "Movies",
+  "nodes": {
+    "Actor": {
+      "aliases": [
+        "Performer"
+      ],
+      "description": "A person who performs in films.",
+      "extensions": {
+        "custom": {
+          "owner": "catalogue-team"
+        }
+      },
+      "label": "Actor",
+      "labels": {
+        "identifier": "Actor",
+        "implied": [
+          "Person"
+        ]
+      },
+      "properties": {
+        "id": {
+          "key": true,
+          "type": "STRING"
+        },
+        "name": {
+          "description": "Full name.",
+          "must_exist": true,
+          "type": "STRING"
+        }
+      },
+      "reference": "https://schema.org/Person"
+    },
+    "Movie": {
+      "description": "A film released to the public.",
+      "label": "Movie",
+      "properties": {
+        "genre": {
+          "one_of": [
+            "DRAMA",
+            "COMEDY",
+            "THRILLER"
+          ],
+          "type": "STRING"
+        },
+        "id": {
+          "key": true,
+          "type": "STRING"
+        },
+        "released": {
+          "type": "INTEGER"
+        },
+        "title": {
+          "must_exist": true,
+          "type": "STRING"
+        }
+      },
+      "reference": "https://schema.org/Movie"
+    },
+    "Person": {
+      "description": "A human being.",
+      "label": "Person",
+      "properties": {
+        "born": {
+          "type": "INTEGER"
+        },
+        "id": {
+          "key": true,
+          "type": "STRING"
+        },
+        "name": {
+          "description": "Full name.",
+          "must_exist": true,
+          "type": "STRING"
+        }
+      },
+      "reference": "https://schema.org/Person"
+    },
+    "Review": {
+      "description": "A published critical review of a film.",
+      "label": "Review",
+      "properties": {
+        "id": {
+          "key": true,
+          "type": "STRING"
+        },
+        "rating": {
+          "type": "FLOAT"
+        },
+        "source": {
+          "description": "Publication that carried the review.",
+          "type": "STRING"
+        }
+      }
+    }
+  },
+  "relationships": {
+    "ACTED_IN": {
+      "description": "An actor appeared in a film.",
+      "from": {
+        "label": "Actor",
+        "min_count": 0,
+        "node": "Actor"
+      },
+      "properties": {
+        "roles": {
+          "type": "LIST<STRING>"
+        }
+      },
+      "reference": "https://schema.org/actor",
+      "to": {
+        "label": "Movie",
+        "min_count": 1,
+        "node": "Movie"
+      },
+      "type": "ACTED_IN"
+    },
+    "DIRECTED": {
+      "description": "A person directed a film.",
+      "from": {
+        "label": "Person",
+        "min_count": 0,
+        "node": "Person"
+      },
+      "to": {
+        "label": "Movie",
+        "min_count": 0,
+        "node": "Movie"
+      },
+      "type": "DIRECTED"
+    },
+    "REVIEWED": {
+      "description": "A review assesses a film.",
+      "from": {
+        "label": "Review",
+        "min_count": 0,
+        "node": "Review"
+      },
+      "to": {
+        "label": "Movie",
+        "min_count": 1,
+        "node": "Movie"
+      },
+      "type": "REVIEWED"
+    }
+  },
+  "schema": "https://neo4j.com/docs/ontology-graph-spec/1.1.0/schema.json",
+  "version": "1"
+}
