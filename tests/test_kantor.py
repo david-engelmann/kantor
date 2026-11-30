@@ -264,3 +264,41 @@ def test_public_exports() -> None:
         "TrustTier",
         "WriteDecision",
     }
+
+
+def test_exact_selection_spot_python() -> None:
+    c = kantor.ContextCompiler(0.01, 0.5, 2.0, None, 0.0)
+    atoms = [
+        kantor.ContextAtom("a", 100, 5.0, 0, 2.0, None, False, "trusted", []),
+        kantor.ContextAtom("b", 50, 1.0, 0, 2.0, None, False, "trusted", ["a"]),
+        kantor.ContextAtom("c", 10, 0.05, 0, 2.0, None, False, "trusted", []),
+    ]
+    p = c.compile(atoms, None)
+    # Net objective: a+b = 6 - 1.5 = 4.5 beats a alone (4) and a+b+c (4.45).
+    assert p.selected_ids == ["a", "b"]
+    assert math.isclose(p.total_utility, 6.0)
+    assert p.raw_tokens == 150
+    assert p.dropped["c"] == kantor.DropReason.BelowShadowPrice
+
+
+def test_should_write_closed_form_python() -> None:
+    c = kantor.ContextCompiler(0.02, 0.5, 2.0, None, 0.0)
+    d = c.should_write(100, 10.0, 3.0, 0.1)
+    want = 3.0 * (1.0 - 0.9**10) / 0.1
+    assert math.isclose(d.pv_reads, want, rel_tol=1e-9)
+    assert math.isclose(d.write_cost, 2.0)
+    assert d.approved == (d.net_value > 0)
+
+
+def test_budget_identity_python() -> None:
+    c = kantor.ContextCompiler(0.01, 0.5, 2.0, None, 0.0)
+    atoms = [
+        kantor.ContextAtom(f"a{i}", 40, 2.0 - 0.2 * i, 0, 2.0, None, False, "trusted", [])
+        for i in range(6)
+    ]
+    prev = -1.0
+    for budget in (0, 50, 120, 240):
+        p = c.compile(atoms, budget)
+        assert p.raw_tokens <= budget
+        assert p.total_utility >= prev - 1e-9
+        prev = p.total_utility

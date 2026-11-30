@@ -5,6 +5,25 @@ All notable changes to `kantor` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Phase 1 correctness hardening (brief §5, gates G1–G4):
+  `crates/kantor/tests/phase1_oracles.rs` (8 tests) checks the
+  dependency-closure selection against brute-force enumeration
+  of all closed subsets (n <= 12) — the engine's net objective
+  equals the brute-force optimum on 300 random DAG instances
+  with cache discounts and untrusted surcharges active — plus
+  full raw/effective/cache-savings accounting identities, budget
+  feasibility with gain monotonicity across a budget ladder, the
+  overlap path's closure and accounting with the empty-overlaps
+  shortcut equal to `compile`, the `should_write` present-value
+  closed form at decay 0, general decay, and decay 1, the
+  `compact_memory` density-greedy rule recomputed independently
+  on 100 instances, and a 10,000-mutation `from_bytes` fuzz that
+  must never panic. Test counts: **12 Rust** (4 unit + 8
+  integration), **12 Python**.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
