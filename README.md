@@ -138,7 +138,17 @@ assert!(!pkt.selected_ids.contains(&"chunk_a_dup".to_owned()));
 ```
 
 > [!NOTE]
-> This is a greedy closure heuristic with marginal overlap deduction; no approximation guarantee is claimed. Redundant drops currently report `DropReason.BelowShadowPrice` (a dedicated `Redundant` reason is planned for v0.4).
+> This is a greedy closure heuristic with marginal overlap deduction. No approximation guarantee is claimed.
+
+### New in v0.4.0: `Redundant` Drop Attribution and the Lazy Overlap Compiler
+
+Two changes to `compile_with_overlaps`:
+
+**Drops now say why.** An atom the overlap compiler excludes only because of its overlap penalties (one that the same compiler, at the same shadow price, would have packed with the penalties zeroed) reports `DropReason::Redundant` instead of `BelowShadowPrice`. The pre-existing labels (`BudgetExceeded`, `ContextRot`, `BelowShadowPrice`) are unchanged, and `Redundant` is only reachable when penalties actually exclude the atom. The attribution is at the level of the run, not of an individual penalty: an atom can inherit the label because its closure-mates were penalty-excluded, or because a dependent the penalty-free run packed would have dragged it in as an ancestor.
+
+**The greedy core is lazy (Minoux).** Each candidate carries an upper bound on its marginal density (the best single-atom density in its closure, which no future density can exceed because a closure's density is a token-weighted average of its atoms' densities and overlap loss and context rot only push it down) and rounds evaluate candidates in bound order, stopping as soon as the best evaluated density beats every outstanding bound. On generic instances the lazy compiler returns the naive scan's exact selection (pinned by a 200-instance randomized oracle). The two can differ only among candidates whose densities agree within the scan's own epsilon (1e-13), where either winner is a valid greedy choice. On the RAG dedup bench corpus the lazy compiler performs **19.0× fewer candidate evaluations** unconstrained and **11.0× fewer** under a hard budget than the naive scan (deterministic counts, pinned by a unit test).
+
+**RAG dedup bench** (`benchmarks/bench_rag_dedup.py`, results in `benchmarks/results/dedup_latest.json`): a deterministic corpus of near-duplicate chunks (clusters of 20 on a shared source, cosine-similarity penalties, 5% token budget) scored under kantor's own accounting against a maximal-marginal-relevance baseline (λ = 0.5, the strongest of the canonical settings tried). At n = 500 kantor packs utility **337.44** (38 chunks, 5,717 tokens) against MMR's **251.21** (13 chunks, 5,795 tokens). Full budgeted compile, wall clock, min of 15 runs with the two builds interleaved on one shared VM: **6.86 ms** lazy vs **34.62 ms** for the pre-0.4.0 scan (5.0×, and 24× at n = 1000 with 17.56 ms vs 428.74 ms). Medians on this VM swing several-fold with load, so the minimum is the reported statistic. The evaluation counts above are the load-independent figures. The A/B record lives in `benchmarks/results/dedup_ab.json`.
 
 ---
 

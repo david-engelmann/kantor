@@ -1,0 +1,26 @@
+{
+  "version": "0.4.0",
+  "measured_on": "2026-12-01",
+  "machine": {
+    "cpu": "x86_64",
+    "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)"
+  },
+  "quality_n500": {
+    "budget_tokens": 5796,
+    "kantor_utility": 337.4404,
+    "kantor_selected": 38,
+    "kantor_tokens": 5717,
+    "mmr_utility": 251.2077,
+    "mmr_selected": 13,
+    "mmr_tokens": 5795,
+    "mmr_lambda": 0.5
+  },
+  "timing_ms_median_of_5": {
+    "100": 1.8918100004157168,
+    "250": 6.975242999942566,
+    "500": 7.226570000057109,
+    "1000": 84.15973099999974
+  }
+}

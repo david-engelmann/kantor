@@ -94,6 +94,17 @@ pub enum DropReason {
     BelowShadowPrice,
     ContextRot,
     BudgetExceeded,
+    /// The atom was selected by a penalty-free run of the
+    /// overlap greedy at the same shadow price but not by the
+    /// real run: its exclusion is attributed to the overlap
+    /// penalties. The attribution is at the level of the run,
+    /// not of an individual penalty: an atom can carry this
+    /// label because its closure-mates were penalty-excluded,
+    /// or because a dependent the penalty-free run packed
+    /// would have dragged it in as an ancestor, without the
+    /// atom itself touching any penalty. Only the overlap
+    /// compiler assigns this reason.
+    Redundant,
 }
 
 /// Pairwise submodular information overlap penalty `-penalty * x_a * x_b` (`penalty >= 0`)
@@ -409,6 +420,26 @@ struct PreparedGraph<'a> {
     adj_gain: Vec<f64>,
 }
 
+/// Map an `f64` to a `u64` whose natural order matches the
+/// float's total order, for use as a `BinaryHeap` key.
+fn ord_key(f: f64) -> u64 {
+    let b = f.to_bits();
+    if b & (1 << 63) != 0 {
+        !b
+    } else {
+        b | (1 << 63)
+    }
+}
+
+/// Inverse of [`ord_key`].
+fn unkey(b: u64) -> f64 {
+    if b & (1 << 63) != 0 {
+        f64::from_bits(b & !(1 << 63))
+    } else {
+        f64::from_bits(!b)
+    }
+}
+
 fn discounted_pv(expected_reads: f64, gain_per_read: f64, decay_rate: f64) -> f64 {
     if expected_reads == 0.0 || gain_per_read == 0.0 {
         0.0
@@ -433,6 +464,25 @@ pub struct ContextCompiler {
     untrusted_surcharge: f64,
     rot_threshold: Option<usize>,
     rot_rate: f64,
+}
+
+// Test-only counter of `eval_candidate` calls, used by the
+// lazy-vs-naive evaluation-count oracle. Thread-local because
+// the test harness runs tests in parallel: each test's
+// measurement window must count only its own thread's calls.
+#[cfg(test)]
+thread_local! {
+    static EVAL_COUNT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+fn eval_count_reset() {
+    EVAL_COUNT.with(|c| c.set(0));
+}
+
+#[cfg(test)]
+fn eval_count_read() -> usize {
+    EVAL_COUNT.with(|c| c.get())
 }
 
 impl ContextCompiler {
@@ -1078,7 +1128,105 @@ impl ContextCompiler {
         Ok(out)
     }
 
-    fn run_submodular_greedy(
+    /// Evaluate candidate `i`'s marginal closure density against
+    /// the current selection: the density of adding `i`'s still
+    /// unselected ancestors, net of overlap penalties against the
+    /// selected set and within the closure itself. Returns
+    /// `(rho, closure_raw_tokens, closure_effective_tokens)`, or
+    /// `None` when the candidate cannot be taken this round (its
+    /// effective closure is empty, or the closure would exceed the
+    /// hard budget). Shared by the naive and lazy greedy scans so
+    /// both price every candidate with identical arithmetic.
+    #[allow(clippy::too_many_arguments)]
+    fn eval_candidate(
+        graph: &PreparedGraph<'_>,
+        overlap_adj: &[Vec<(usize, f64)>],
+        selected: &[bool],
+        in_closure: &mut [bool],
+        i: usize,
+        m_rot: f64,
+        hard_budget: Option<usize>,
+        raw_tokens: usize,
+    ) -> Option<(f64, usize, f64)> {
+        #[cfg(test)]
+        EVAL_COUNT.with(|c| c.set(c.get() + 1));
+        let mut c_raw = 0_usize;
+        let mut c_eff = 0.0_f64;
+        let mut base_gain = 0.0_f64;
+        for &anc in &graph.ancestors[i] {
+            if !selected[anc] {
+                in_closure[anc] = true;
+                c_raw = c_raw.saturating_add(graph.atoms[anc].tokens);
+                c_eff += graph.eff_tokens[anc];
+                base_gain += graph.adj_gain[anc];
+            }
+        }
+        let feasible = c_eff > 0.0 && hard_budget.is_none_or(|budget| raw_tokens + c_raw <= budget);
+        if !feasible {
+            for &anc in &graph.ancestors[i] {
+                in_closure[anc] = false;
+            }
+            return None;
+        }
+        let mut ov_loss = 0.0_f64;
+        for &anc in &graph.ancestors[i] {
+            if in_closure[anc] {
+                for &(nbr, pen) in &overlap_adj[anc] {
+                    if selected[nbr] || (in_closure[nbr] && anc < nbr) {
+                        ov_loss += pen;
+                    }
+                }
+            }
+        }
+        for &anc in &graph.ancestors[i] {
+            in_closure[anc] = false;
+        }
+        let c_gain = base_gain * m_rot - ov_loss;
+        Some((c_gain / c_eff, c_raw, c_eff))
+    }
+
+    /// Recompute a finished run's utility from its selected set
+    /// (rot-weighted gains minus co-selected overlap penalties)
+    /// and package it. Shared by both greedy implementations so
+    /// their accounting cannot drift.
+    #[allow(clippy::too_many_arguments)]
+    fn finish_run(
+        &self,
+        graph: &PreparedGraph<'_>,
+        overlap_adj: &[Vec<(usize, f64)>],
+        selected: Vec<bool>,
+        raw_tokens: usize,
+        effective_tokens: f64,
+        enable_rot: bool,
+    ) -> SelectionRun {
+        let ordered = Self::order_selected_indices(graph, &selected);
+        let mut cum_raw = 0_usize;
+        let mut util = 0.0_f64;
+        for &u in &ordered {
+            let m_rot = self.rot_multiplier(cum_raw, enable_rot);
+            util += graph.adj_gain[u] * m_rot;
+            cum_raw += graph.atoms[u].tokens;
+            for &(v, pen) in &overlap_adj[u] {
+                if selected[v] && u < v {
+                    util -= pen;
+                }
+            }
+        }
+
+        SelectionRun {
+            selected,
+            raw_tokens,
+            effective_tokens,
+            total_utility: util,
+        }
+    }
+
+    /// The naive overlap greedy: a full rescan of every unselected
+    /// candidate in every round. Kept as the reference
+    /// implementation the lazy compiler is oracle-tested against;
+    /// test builds only.
+    #[cfg(test)]
+    fn run_submodular_greedy_naive(
         &self,
         graph: &PreparedGraph<'_>,
         overlap_adj: &[Vec<(usize, f64)>],
@@ -1101,48 +1249,18 @@ impl ContextCompiler {
                 if selected[i] {
                     continue;
                 }
-                let mut c_raw = 0_usize;
-                let mut c_eff = 0.0_f64;
-                let mut base_gain = 0.0_f64;
-                for &anc in &graph.ancestors[i] {
-                    if !selected[anc] {
-                        in_closure[anc] = true;
-                        c_raw += graph.atoms[anc].tokens;
-                        c_eff += graph.eff_tokens[anc];
-                        base_gain += graph.adj_gain[anc];
-                    }
-                }
-                if c_eff <= 0.0 {
-                    for &anc in &graph.ancestors[i] {
-                        in_closure[anc] = false;
-                    }
+                let Some((rho, c_raw, c_eff)) = Self::eval_candidate(
+                    graph,
+                    overlap_adj,
+                    &selected,
+                    &mut in_closure,
+                    i,
+                    m_rot,
+                    hard_budget,
+                    raw_tokens,
+                ) else {
                     continue;
-                }
-                if let Some(budget) = hard_budget {
-                    if raw_tokens + c_raw > budget {
-                        for &anc in &graph.ancestors[i] {
-                            in_closure[anc] = false;
-                        }
-                        continue;
-                    }
-                }
-
-                let mut ov_loss = 0.0_f64;
-                for &anc in &graph.ancestors[i] {
-                    if in_closure[anc] {
-                        for &(nbr, pen) in &overlap_adj[anc] {
-                            if selected[nbr] || (in_closure[nbr] && anc < nbr) {
-                                ov_loss += pen;
-                            }
-                        }
-                    }
-                }
-                for &anc in &graph.ancestors[i] {
-                    in_closure[anc] = false;
-                }
-
-                let c_gain = base_gain * m_rot - ov_loss;
-                let rho = c_gain / c_eff;
+                };
                 if rho + DENSITY_EPS < lambda_threshold {
                     continue;
                 }
@@ -1166,26 +1284,221 @@ impl ContextCompiler {
             effective_tokens += c_eff;
         }
 
-        let ordered = Self::order_selected_indices(graph, &selected);
-        let mut cum_raw = 0_usize;
-        let mut util = 0.0_f64;
-        for &u in &ordered {
-            let m_rot = self.rot_multiplier(cum_raw, enable_rot);
-            util += graph.adj_gain[u] * m_rot;
-            cum_raw += graph.atoms[u].tokens;
-            for &(v, pen) in &overlap_adj[u] {
-                if selected[v] && u < v {
-                    util -= pen;
-                }
-            }
-        }
-
-        SelectionRun {
+        self.finish_run(
+            graph,
+            overlap_adj,
             selected,
             raw_tokens,
             effective_tokens,
-            total_utility: util,
+            enable_rot,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_submodular_greedy(
+        &self,
+        graph: &PreparedGraph<'_>,
+        overlap_adj: &[Vec<(usize, f64)>],
+        seed: SelectionRun,
+        lambda_threshold: f64,
+        hard_budget: Option<usize>,
+        enable_rot: bool,
+    ) -> SelectionRun {
+        let n = graph.atoms.len();
+        let mut selected = seed.selected;
+        let mut raw_tokens = seed.raw_tokens;
+        let mut effective_tokens = seed.effective_tokens;
+        let mut in_closure = vec![false; n];
+
+        // Minoux lazy greedy. Every candidate carries a heap key
+        // that upper-bounds its current marginal density:
+        //
+        // * The static bound is the best single-atom density in the
+        //   candidate's closure. A closure's density is an
+        //   effective-token-weighted average of its atoms'
+        //   densities, and overlap loss and the rot multiplier
+        //   (<= 1, non-increasing) only push the true density down,
+        //   so no future density can exceed it.
+        // * A density freshly evaluated in an earlier round stays a
+        //   valid bound while the candidate's closure is unchanged
+        //   (the `anc_sel` stamp still matches): with the same
+        //   closure, density can only fall as the selected set
+        //   grows. When a closure atom is selected, the key reverts
+        //   to the static bound *eagerly*, at the moment the winner
+        //   is applied: a shrunken closure can be denser than the
+        //   stale key, and the heap order (hence the stop rule)
+        //   trusts every live key, not only the one at the top.
+        //
+        // A round pops candidates in bound order and stops as soon
+        // as the best freshly evaluated density beats every
+        // unevaluated bound by more than the density epsilon, which
+        // is exactly the naive scan's winner under its own
+        // replacement rule, up to candidates whose densities agree
+        // within that epsilon. The equivalence is stated for finite
+        // densities: a candidate whose density is NaN (adjusted
+        // gain and effective tokens both overflowing to +inf)
+        // fails every comparison here and is treated as
+        // ineligible, where the old scan accidentally selected it.
+        let mut anc_sel: Vec<usize> = graph
+            .ancestors
+            .iter()
+            .map(|ancs| ancs.iter().filter(|&&a| selected[a]).count())
+            .collect();
+        let bound: Vec<f64> = graph
+            .ancestors
+            .iter()
+            .map(|ancs| {
+                ancs.iter().fold(0.0_f64, |b, &a| {
+                    let e = graph.eff_tokens[a];
+                    let r = if e > 0.0 {
+                        graph.adj_gain[a] / e
+                    } else if graph.adj_gain[a] > 0.0 {
+                        f64::INFINITY
+                    } else {
+                        0.0
+                    };
+                    b.max(r)
+                })
+            })
+            .collect();
+        let mut key = bound.clone();
+        let mut key_stamp = anc_sel.clone();
+        let mut key_fresh = vec![false; n];
+        let mut version = vec![0_u64; n];
+        let mut heap: BinaryHeap<(u64, Reverse<usize>, u64)> = BinaryHeap::new();
+        for i in 0..n {
+            if !selected[i] {
+                heap.push((ord_key(key[i]), Reverse(i), version[i]));
+            }
         }
+        let mut memo: Vec<Option<f64>> = vec![None; n];
+
+        loop {
+            let m_rot = self.rot_multiplier(raw_tokens, enable_rot);
+            let mut best: Option<(usize, f64, usize, f64)> = None;
+            let mut deferred: Vec<usize> = Vec::new();
+
+            loop {
+                // Resolve the heap top to a live entry whose key is
+                // still a valid bound, discarding stale entries.
+                let top_bound = loop {
+                    match heap.peek() {
+                        None => break None,
+                        Some(&(bits, Reverse(i), v)) => {
+                            if v != version[i] || selected[i] {
+                                heap.pop();
+                                continue;
+                            }
+                            if key_fresh[i] && key_stamp[i] != anc_sel[i] {
+                                key[i] = bound[i];
+                                key_fresh[i] = false;
+                                version[i] += 1;
+                                heap.pop();
+                                heap.push((ord_key(key[i]), Reverse(i), version[i]));
+                                continue;
+                            }
+                            break Some(unkey(bits));
+                        }
+                    }
+                };
+                let Some(top_bound) = top_bound else { break };
+                if let Some((_, best_rho, _, _)) = best {
+                    if top_bound <= best_rho + DENSITY_EPS {
+                        break;
+                    }
+                } else if top_bound + DENSITY_EPS < lambda_threshold {
+                    break;
+                }
+                let (_, Reverse(i), _) = heap.pop().expect("heap top resolved above");
+                memo[i] = None;
+                if let Some((rho, c_raw, c_eff)) = Self::eval_candidate(
+                    graph,
+                    overlap_adj,
+                    &selected,
+                    &mut in_closure,
+                    i,
+                    m_rot,
+                    hard_budget,
+                    raw_tokens,
+                ) {
+                    memo[i] = Some(rho);
+                    if rho + DENSITY_EPS >= lambda_threshold {
+                        let replace = match best {
+                            None => true,
+                            Some((_, best_rho, _, _)) => rho > best_rho + DENSITY_EPS,
+                        };
+                        if replace {
+                            if let Some((prev, _, _, _)) = best {
+                                deferred.push(prev);
+                            }
+                            best = Some((i, rho, c_raw, c_eff));
+                        } else {
+                            deferred.push(i);
+                        }
+                    } else {
+                        deferred.push(i);
+                    }
+                } else {
+                    deferred.push(i);
+                }
+            }
+
+            // Reinsert the round's losers. A fresh density becomes
+            // the candidate's key, stamped with the closure state
+            // it was evaluated under (the winner is applied after
+            // this, so stamps still describe the evaluation state).
+            for &i in &deferred {
+                if let Some(rho) = memo[i] {
+                    key[i] = rho;
+                    key_fresh[i] = true;
+                    key_stamp[i] = anc_sel[i];
+                }
+                version[i] += 1;
+                heap.push((ord_key(key[i]), Reverse(i), version[i]));
+            }
+
+            let Some((winner, _, c_raw, c_eff)) = best else {
+                // No winner: every remaining candidate is either
+                // evaluated and ineligible under the current
+                // selection (which will never change again) or
+                // bounded below the threshold for good.
+                break;
+            };
+            for &anc in &graph.ancestors[winner] {
+                if !selected[anc] {
+                    selected[anc] = true;
+                    for &d in &graph.descendants_of[anc] {
+                        anc_sel[d] += 1;
+                        // The closure of `d` just shrank, so a
+                        // fresh density keyed under the old stamp
+                        // may now *understate* its density (the
+                        // surviving closure can be denser). Revert
+                        // it to the static bound eagerly: every
+                        // live heap key must be a valid upper bound
+                        // at all times, because the round's stop
+                        // rule trusts the heap order, not just the
+                        // entry it happens to peek.
+                        if key_fresh[d] {
+                            key[d] = bound[d];
+                            key_fresh[d] = false;
+                            version[d] += 1;
+                            heap.push((ord_key(key[d]), Reverse(d), version[d]));
+                        }
+                    }
+                }
+            }
+            raw_tokens += c_raw;
+            effective_tokens += c_eff;
+        }
+
+        self.finish_run(
+            graph,
+            overlap_adj,
+            selected,
+            raw_tokens,
+            effective_tokens,
+            enable_rot,
+        )
     }
 
     /// Compile `atoms` with submodular pairwise information overlap penalties (`OverlapPenalty`)
@@ -1258,6 +1571,21 @@ impl ContextCompiler {
         } else {
             unconstrained.selected.clone()
         };
+        // Counterfactual for drop attribution: the same greedy with
+        // the overlap penalties zeroed. An atom selected here but
+        // excluded by the real run was dropped *because* of its
+        // overlaps, which is Redundant, not BelowShadowPrice.
+        let no_overlap_adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+        let nopen_sel = self
+            .run_submodular_greedy(
+                &graph,
+                &no_overlap_adj,
+                empty_seed.clone(),
+                self.shadow_price,
+                None,
+                true,
+            )
+            .selected;
 
         let (final_run, implied_lambda) = match budget_tokens {
             None => (unconstrained.clone(), self.shadow_price),
@@ -1327,9 +1655,13 @@ impl ContextCompiler {
                         graph.ancestors[idx].iter().map(|&a| atoms[a].tokens).sum();
                     if closure_raw > budget {
                         DropReason::BudgetExceeded
+                    } else if nopen_sel[idx] {
+                        DropReason::Redundant
                     } else {
                         DropReason::BelowShadowPrice
                     }
+                } else if nopen_sel[idx] {
+                    DropReason::Redundant
                 } else {
                     DropReason::BelowShadowPrice
                 };
@@ -1711,5 +2043,380 @@ mod tests {
             .compile_with_overlaps(&atoms, &overlaps, Some(200))
             .unwrap();
         assert!(!pkt.selected_ids.contains(&"chunk_a_dup".to_owned()));
+    }
+
+    struct SplitMix(u64);
+
+    impl SplitMix {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^ (z >> 31)
+        }
+
+        fn uniform(&mut self) -> f64 {
+            (self.next() >> 11) as f64 / (1_u64 << 53) as f64
+        }
+    }
+
+    /// The lazy Minoux compiler must return the naive scan's exact
+    /// selection on generic instances (continuous gains make
+    /// density ties a measure-zero event), across shadow prices,
+    /// rot on/off, hard budgets, and seeded fills.
+    #[test]
+    fn lazy_greedy_matches_naive_scan() {
+        let mut rng = SplitMix(0x1A27_C001);
+        for case in 0..200 {
+            let n = 6 + (rng.next() % 30) as usize;
+            let mut atoms = Vec::new();
+            for i in 0..n {
+                let mut deps: Vec<String> = Vec::new();
+                if i > 0 && rng.uniform() < 0.35 {
+                    deps.push(format!("a{}", rng.next() % i as u64));
+                    if rng.uniform() < 0.15 {
+                        let d = format!("a{}", rng.next() % i as u64);
+                        if !deps.contains(&d) {
+                            deps.push(d);
+                        }
+                    }
+                }
+                let tier = match i % 3 {
+                    0 => TrustTier::Trusted,
+                    1 => TrustTier::Internal,
+                    _ => TrustTier::ExternalUntrusted,
+                };
+                atoms.push(
+                    ContextAtom::new(
+                        format!("a{i}"),
+                        20 + (rng.next() % 380) as usize,
+                        0.5 + 25.0 * rng.uniform(),
+                        (rng.next() % 3) as u32,
+                        1.0 + rng.uniform(),
+                        None,
+                        false,
+                        tier,
+                        deps,
+                    )
+                    .unwrap(),
+                );
+            }
+            let mut overlap_adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+            for a in 0..n {
+                for b in (a + 1)..n {
+                    if rng.uniform() < 0.18 {
+                        let pen = (0.1 + 0.85 * rng.uniform())
+                            * atoms[a].expected_gain.min(atoms[b].expected_gain);
+                        overlap_adj[a].push((b, pen));
+                        overlap_adj[b].push((a, pen));
+                    }
+                }
+            }
+            let shadow = [0.005, 0.02, 0.08][case % 3];
+            let rot_rate = if case % 2 == 0 { 0.0 } else { 1.5 };
+            let compiler = ContextCompiler::new(shadow, 0.1, 1.6, Some(300), rot_rate).unwrap();
+            let graph = compiler.prepare_graph(&atoms).unwrap();
+            let total_tokens: usize = atoms.iter().map(|a| a.tokens).sum();
+            let budget = total_tokens * 2 / 5;
+            let empty = SelectionRun {
+                selected: vec![false; n],
+                raw_tokens: 0,
+                effective_tokens: 0.0,
+                total_utility: 0.0,
+            };
+            let configs: Vec<(f64, Option<usize>, bool)> = vec![
+                (shadow, None, true),
+                (shadow * 3.0, None, false),
+                (0.0, Some(budget), true),
+            ];
+            for (lambda, hard_budget, enable_rot) in configs {
+                let naive = compiler.run_submodular_greedy_naive(
+                    &graph,
+                    &overlap_adj,
+                    empty.clone(),
+                    lambda,
+                    hard_budget,
+                    enable_rot,
+                );
+                let lazy = compiler.run_submodular_greedy(
+                    &graph,
+                    &overlap_adj,
+                    empty.clone(),
+                    lambda,
+                    hard_budget,
+                    enable_rot,
+                );
+                assert_eq!(lazy.selected, naive.selected, "case {case} selected");
+                assert_eq!(lazy.raw_tokens, naive.raw_tokens, "case {case} raw");
+                assert!(
+                    (lazy.total_utility - naive.total_utility).abs() < 1e-9,
+                    "case {case} utility {} vs {}",
+                    lazy.total_utility,
+                    naive.total_utility
+                );
+                // Seeded fill from each run's own result.
+                let naive_fill = compiler.run_submodular_greedy_naive(
+                    &graph,
+                    &overlap_adj,
+                    naive.clone(),
+                    shadow,
+                    Some(budget),
+                    true,
+                );
+                let lazy_fill = compiler.run_submodular_greedy(
+                    &graph,
+                    &overlap_adj,
+                    lazy.clone(),
+                    shadow,
+                    Some(budget),
+                    true,
+                );
+                assert_eq!(
+                    lazy_fill.selected, naive_fill.selected,
+                    "case {case} fill selected"
+                );
+            }
+        }
+    }
+
+    /// The canonical tie case: exact duplicate chunks under a
+    /// heavy mutual penalty. Either copy may win the tie, but
+    /// exactly one is packed and the utility is identical.
+    #[test]
+    fn lazy_greedy_duplicate_tie_packs_one_copy() {
+        let mut atoms = vec![ContextAtom::new(
+            "src",
+            200,
+            2.0,
+            0,
+            1.0,
+            None,
+            false,
+            TrustTier::Trusted,
+            vec![],
+        )
+        .unwrap()];
+        for k in 0..6 {
+            atoms.push(
+                ContextAtom::new(
+                    format!("chunk{k}"),
+                    200,
+                    5.0,
+                    0,
+                    1.0,
+                    None,
+                    false,
+                    TrustTier::Trusted,
+                    vec!["src".to_string()],
+                )
+                .unwrap(),
+            );
+        }
+        atoms.push(
+            ContextAtom::new(
+                "filler_hi",
+                100,
+                3.0,
+                0,
+                1.0,
+                None,
+                false,
+                TrustTier::Trusted,
+                vec![],
+            )
+            .unwrap(),
+        );
+        atoms.push(
+            ContextAtom::new(
+                "filler_lo",
+                100,
+                0.5,
+                0,
+                1.0,
+                None,
+                false,
+                TrustTier::Trusted,
+                vec![],
+            )
+            .unwrap(),
+        );
+        let n = atoms.len();
+        let mut overlap_adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+        for a in 1..7 {
+            for b in (a + 1)..7 {
+                overlap_adj[a].push((b, 4.5));
+                overlap_adj[b].push((a, 4.5));
+            }
+        }
+        let compiler = ContextCompiler::new(0.01, 0.1, 1.6, Some(300), 0.0).unwrap();
+        let graph = compiler.prepare_graph(&atoms).unwrap();
+        let empty = SelectionRun {
+            selected: vec![false; n],
+            raw_tokens: 0,
+            effective_tokens: 0.0,
+            total_utility: 0.0,
+        };
+        let naive = compiler.run_submodular_greedy_naive(
+            &graph,
+            &overlap_adj,
+            empty.clone(),
+            0.01,
+            None,
+            true,
+        );
+        let lazy = compiler.run_submodular_greedy(&graph, &overlap_adj, empty, 0.01, None, true);
+        for run in [&naive, &lazy] {
+            let chunks = (1..7).filter(|&k| run.selected[k]).count();
+            assert_eq!(chunks, 1, "exactly one duplicate copy packed");
+            assert!(run.selected[0] && run.selected[7] && !run.selected[8]);
+            assert!((run.total_utility - 10.0).abs() < 1e-9);
+        }
+    }
+
+    /// On a bench-shaped corpus (24 clusters of 20 chunks on a
+    /// shared source, dense intra-cluster penalties, ~500 atoms),
+    /// the lazy compiler must do a small fraction of the naive
+    /// scan's candidate evaluations while returning the same
+    /// selection. Evaluation counts are machine-independent, so
+    /// this pins the algorithmic speedup without a wall clock.
+    #[test]
+    fn lazy_greedy_evaluation_count_on_bench_corpus() {
+        let mut rng = SplitMix(20261201);
+        let mut atoms = Vec::new();
+        let mut overlap_adj: Vec<Vec<(usize, f64)>> = Vec::new();
+        for c in 0..24 {
+            let cgain = 5.0 + 20.0 * rng.uniform();
+            atoms.push(
+                ContextAtom::new(
+                    format!("c{c}_src"),
+                    200,
+                    2.0,
+                    0,
+                    1.0,
+                    None,
+                    false,
+                    TrustTier::Trusted,
+                    vec![],
+                )
+                .unwrap(),
+            );
+            overlap_adj.push(Vec::new());
+            let mut chunks = Vec::new();
+            for j in 0..20 {
+                let idx = atoms.len();
+                chunks.push(idx);
+                atoms.push(
+                    ContextAtom::new(
+                        format!("c{c}_chunk{j}"),
+                        80 + (rng.next() % 320) as usize,
+                        cgain * (0.85 + 0.15 * rng.uniform()),
+                        0,
+                        1.0,
+                        None,
+                        false,
+                        TrustTier::Trusted,
+                        vec![format!("c{c}_src")],
+                    )
+                    .unwrap(),
+                );
+                overlap_adj.push(Vec::new());
+            }
+            for x in 0..chunks.len() {
+                for y in (x + 1)..chunks.len() {
+                    let (a, b) = (chunks[x], chunks[y]);
+                    let pen = 0.9 * atoms[a].expected_gain.min(atoms[b].expected_gain) * 0.9;
+                    overlap_adj[a].push((b, pen));
+                    overlap_adj[b].push((a, pen));
+                }
+            }
+        }
+        let n = atoms.len();
+        let compiler = ContextCompiler::new(0.001, 0.1, 1.5, None, 0.0).unwrap();
+        let graph = compiler.prepare_graph(&atoms).unwrap();
+        let total_tokens: usize = atoms.iter().map(|a| a.tokens).sum();
+        let budget = total_tokens / 20;
+        let empty = SelectionRun {
+            selected: vec![false; n],
+            raw_tokens: 0,
+            effective_tokens: 0.0,
+            total_utility: 0.0,
+        };
+        for (lambda, hard_budget) in [(0.001_f64, None), (0.0, Some(budget))] {
+            eval_count_reset();
+            let naive = compiler.run_submodular_greedy_naive(
+                &graph,
+                &overlap_adj,
+                empty.clone(),
+                lambda,
+                hard_budget,
+                true,
+            );
+            let naive_evals = eval_count_read();
+            eval_count_reset();
+            let lazy = compiler.run_submodular_greedy(
+                &graph,
+                &overlap_adj,
+                empty.clone(),
+                lambda,
+                hard_budget,
+                true,
+            );
+            let lazy_evals = eval_count_read();
+            assert_eq!(lazy.selected, naive.selected);
+            println!(
+                "lambda={lambda} budget={hard_budget:?}: naive {naive_evals} evals, lazy {lazy_evals} evals"
+            );
+            // Measured on this corpus: 19.0x unconstrained and
+            // 11.0x under the hard budget. The floors sit well
+            // under both so the prose figures stay test-backed.
+            let floor = if hard_budget.is_some() { 8 } else { 10 };
+            assert!(
+                lazy_evals * floor < naive_evals,
+                "lazy {lazy_evals} vs naive {naive_evals}"
+            );
+        }
+    }
+
+    /// A candidate whose adjusted gain and effective tokens both
+    /// overflow to +inf has a NaN density. The lazy compiler
+    /// treats it as ineligible (every comparison against NaN is
+    /// false), where the pre-0.4.0 scan accidentally selected it.
+    /// This pins the scoped behaviour the exactness claim in
+    /// `run_submodular_greedy` discloses.
+    #[test]
+    fn lazy_greedy_nan_density_is_ineligible() {
+        let compiler = ContextCompiler::new(0.01, 0.5, 1e308, None, 0.0).unwrap();
+        let big = ContextAtom::new(
+            "big",
+            100,
+            1e308,
+            1,
+            0.5,
+            None,
+            false,
+            TrustTier::ExternalUntrusted,
+            vec![],
+        )
+        .unwrap();
+        let small = ContextAtom::new(
+            "small",
+            100,
+            5.0,
+            0,
+            1.0,
+            None,
+            false,
+            TrustTier::Trusted,
+            vec![],
+        )
+        .unwrap();
+        let overlaps = vec![OverlapPenalty::new("big", "small", 1.0).unwrap()];
+        let pkt = compiler
+            .compile_with_overlaps(&[big, small], &overlaps, None)
+            .unwrap();
+        assert_eq!(pkt.selected_ids, vec!["small".to_owned()]);
+        assert_eq!(pkt.dropped.get("big"), Some(&DropReason::BelowShadowPrice));
+        assert!((pkt.total_utility - 5.0).abs() < 1e-12);
     }
 }

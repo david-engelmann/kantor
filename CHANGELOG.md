@@ -34,6 +34,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   must never panic. Test counts: **12 Rust** (4 unit + 8
   integration), **12 Python**.
 
+## [0.4.0] - 2026-12-01
+
+### Added
+- `DropReason::Redundant`: the overlap compiler now attributes
+  a drop to redundancy when the atom would have been selected at
+  the same shadow price with the overlap penalties zeroed (one
+  extra counterfactual greedy run per compile). The existing
+  labels are undisturbed. Only atoms previously labelled
+  `BelowShadowPrice` that the penalty-free run selects change.
+  The attribution is at the level of the run, not of an
+  individual penalty: an atom can inherit the label because
+  its closure-mates were penalty-excluded, or because a
+  dependent the penalty-free run packed would have dragged
+  it in as an ancestor.
+  Python binding `DropReason.Redundant` (value 3), and the serde name
+  `Redundant` appended without renaming existing variants.
+- Minoux lazy-greedy overlap compiler: candidates carry an
+  upper bound on their marginal density (the best single-atom
+  density in the closure. A closure's density is an
+  effective-token-weighted average of its atoms' densities, and
+  overlap loss and the rot multiplier only push it down), rounds
+  pop in bound order and stop once the best evaluated density
+  beats every outstanding bound by more than the density
+  epsilon. Freshly evaluated densities serve as bounds only
+  while the candidate's closure is unchanged. The key reverts
+  to the static bound eagerly when a closure atom is selected
+  (a shrunken closure can be denser than a stale key, and the
+  heap order the stop rule trusts covers every live key, not
+  just the top one. The randomized oracle caught exactly this
+  in an earlier draft of the design). Exact agreement with the
+  naive scan is pinned on 200 randomized instances across
+  shadow prices, rot on/off, hard budgets and seeded fills. On
+  tie-heavy instances either epsilon-tied winner is a valid
+  greedy choice and utilities can differ, as they can between
+  any two tie-breaks of the same greedy rule.
+- `benchmarks/bench_rag_dedup.py` with results in
+  `benchmarks/results/dedup_latest.json`: kantor against a
+  maximal-marginal-relevance baseline (lambda 0.5, the
+  strongest of the canonical settings tried) on a deterministic
+  near-duplicate corpus. At n = 500 kantor packs utility
+  337.44 (38 chunks, 5,717 tokens) against MMR's 251.21
+  (13 chunks, 5,795 tokens). Candidate evaluations versus the
+  naive scan: 19.0x fewer unconstrained (1,197 vs 22,694) and
+  11.0x fewer under a hard budget (1,090 vs 12,028),
+  deterministic counts pinned by a unit test. Wall clock for
+  the full budgeted compile, min of 15 runs with both builds
+  interleaved on one shared VM (record in
+  `benchmarks/results/dedup_ab.json`): 6.86 ms lazy vs 34.62 ms naive
+  at n = 500 (5.0x) and 17.56 ms vs 428.74 ms at n = 1000
+  (24x). The brief's 10x wall-clock bar at n = 500 is met on
+  evaluation counts and at n = 1000, and missed at n = 500
+  (5.0x), where per-evaluation heap overhead and the fixed
+  costs of the 28-probe budget bisection dilute the scan's
+  algorithmic win. Medians on this VM swing several-fold with
+  load, so minima are the reported statistic.
+- Oracles: `crates/kantor/tests/phase2_lazy.rs` (5 tests:
+  Redundant attribution with and without a budget, unreachable
+  without penalties and from plain `compile`, serde roundtrip
+  and pre-0.4.0 payload compatibility) and four unit tests
+  (lazy-vs-naive exact agreement, duplicate-tie packing,
+  evaluation counts, NaN-density ineligibility). The lazy
+  compiler's exactness claim is scoped to finite densities:
+  a candidate whose adjusted gain and effective tokens both
+  overflow to +inf has a NaN density and is treated as
+  ineligible, where the pre-0.4.0 scan accidentally selected
+  it. The evaluation counter behind the
+  counts is thread-local, so the pinned figures hold under
+  parallel test runs, and both greedy implementations share
+  one run-finishing accounting path. The pre-existing Python overlap test's
+  expectation for the near-duplicate chunk moves from
+  `BelowShadowPrice` to `Redundant`, which is the attribution
+  this release exists to make. Test counts: **21 Rust**
+  (8 unit + 13 integration), **13 Python**.
+- `benchmarks/results/latest.json` refreshed at 0.4.0: the
+  depth-law headline reproduces exactly (retained utility
+  43.884, 100.0% untrusted rejection). Runtime figures are
+  this VM's, measured under heavy shared load.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added

@@ -68,6 +68,7 @@ pub enum PyDropReason {
     BelowShadowPrice = 0,
     ContextRot = 1,
     BudgetExceeded = 2,
+    Redundant = 3,
 }
 
 impl From<CoreDropReason> for PyDropReason {
@@ -76,6 +77,7 @@ impl From<CoreDropReason> for PyDropReason {
             CoreDropReason::BelowShadowPrice => Self::BelowShadowPrice,
             CoreDropReason::ContextRot => Self::ContextRot,
             CoreDropReason::BudgetExceeded => Self::BudgetExceeded,
+            CoreDropReason::Redundant => Self::Redundant,
         }
     }
 }

@@ -248,8 +248,25 @@ def test_submodular_overlap_discounting_drops_near_duplicate_chunk() -> None:
     overlaps = [kantor.OverlapPenalty("chunk_a", "chunk_a_dup", penalty=4.8)]
     pkt = compiler.compile_with_overlaps(atoms, overlaps, budget_tokens=200)
     assert set(pkt.selected_ids) == {"chunk_a", "chunk_b_diverse"}
-    assert pkt.dropped["chunk_a_dup"] == DropReason.BelowShadowPrice
+    # Since 0.4.0 the duplicate is Redundant, not BelowShadowPrice:
+    # unpenalized, its density (0.058) clears the shadow price.
+    assert pkt.dropped["chunk_a_dup"] == DropReason.Redundant
     assert math.isclose(pkt.total_utility, 10.5, abs_tol=1e-9)
+
+
+def test_redundant_drop_reason_python() -> None:
+    compiler = ContextCompiler(shadow_price=0.05)
+    atoms = [
+        ContextAtom("a", tokens=100, expected_gain=10.0),
+        ContextAtom("b", tokens=100, expected_gain=9.9),
+        ContextAtom("c", tokens=100, expected_gain=1.0),
+    ]
+    overlaps = [kantor.OverlapPenalty("a", "b", penalty=9.5)]
+    pkt = compiler.compile_with_overlaps(atoms, overlaps)
+    assert pkt.selected_ids == ["a"]
+    assert pkt.dropped["b"] == DropReason.Redundant
+    assert int(pkt.dropped["b"]) == 3
+    assert pkt.dropped["c"] == DropReason.BelowShadowPrice
 
 
 def test_public_exports() -> None:
