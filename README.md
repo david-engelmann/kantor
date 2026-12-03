@@ -1,6 +1,6 @@
 <div align="center">
 
-![kantor — Shadow-Price Context & Graph Compiler](./assets/banner.jpg)
+![kantor: Shadow-Price Context & Graph Compiler](./assets/banner.jpg)
 
 # kantor
 
@@ -10,13 +10,13 @@
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/kantor/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
 
-[**Quickstart**](#quickstart) · [**Money Shot & Benchmarks**](#benchmark-50-three-hop-knowledge-graph-workloads) · [**Mathematical Spec**](#mathematical-specification) · [**API Reference**](#api-reference) · [**Agent Economics Suite**](#the-agent-economics-suite)
+[**Quickstart**](#quickstart) · [**Benchmarks**](#benchmark-50-three-hop-knowledge-graph-workloads) · [**Mathematical Spec**](#mathematical-specification) · [**API Reference**](#api-reference) · [**Agent Economics Suite**](#the-agent-economics-suite)
 
 </div>
 
 ---
 
-`kantor` takes candidate context chunks (`ContextAtom`) with token counts, expected gains, DAG ancestor dependencies, KV-cache prefix groups, and source trust tiers, and compiles a dependency-closed subset against a token shadow price $\lambda$ or hard token budget—with Minoux lazy-greedy submodular overlap discounting (`compile_with_overlaps`) and discounted-NPV memory write gating (`should_write`, `compact_memory`).
+`kantor` takes candidate context chunks (`ContextAtom`) with token counts, expected gains, DAG ancestor dependencies, KV-cache prefix groups, and source trust tiers, and compiles a dependency-closed subset against a token shadow price $\lambda$ or hard token budget, with Minoux lazy-greedy submodular overlap discounting (`compile_with_overlaps`) and discounted-NPV memory write gating (`should_write`, `compact_memory`).
 
 ## Run It
 
@@ -78,13 +78,13 @@ The example is [`crates/kantor/examples/quickstart.rs`](./crates/kantor/examples
 
 Naive cosine-similarity Top-$K$ retrieval prices every token at $1.0$ and treats chunks as independent bags of text. On real multi-hop knowledge graphs and agent workspaces, Top-$K$ fails in four ways simultaneously:
 1. **Orphaned Graph Leaves:** Admits high-similarity 3-hop leaves while dropping the 1-hop schema and 2-hop entity ancestors needed to interpret them.
-2. **KV-Cache Thrash:** Interleaves dynamic retrieved chunks ahead of cached system/schema prefixes, destroying 90% KV-cache discounts.
+2. **KV-Cache Thrash:** Interleaves dynamic retrieved chunks ahead of cached system/schema prefixes, forfeiting the provider prompt-cache discount on those prefixes.
 3. **Unpriced Fan-Out & Context Rot:** Fails to discount multi-hop branching dilution ($b^d$) or long-context attention decay past $T_{\text{rot}}$.
 4. **Prompt Spam & Memory Bloat:** Admits untrusted external web chunks at the same price as trusted context and writes ephemeral notes into long-term memory without checking read amortization.
 
 Named after Leonid **Kantorovich**'s duality and *shadow prices*, `kantor` compiles dependency-closed ancestor sets against a token shadow price $\lambda$ (or binary-searched Lagrangian multiplier $\lambda^*$ under a hard token budget), emits cached prefix groups strictly first in topological order, penalizes `ExternalUntrusted` distractors, discounts near-duplicate chunks via Minoux lazy-greedy submodular closure (`compile_with_overlaps`), and gates memory writes via discounted read NPV (`should_write`).
 
-![kantor 3-hop context compilation money shot](./assets/money-shot.svg)
+![kantor 3-hop context compilation output](./assets/money-shot.svg)
 
 ---
 
@@ -280,7 +280,7 @@ Full 3-Hop Dump              13401.3        14416.5          43.752             
 ```
 
 <!-- bench-provenance:start -->
-> **Library time:** median **35.18 ms** (IQR 17.96–60.01 ms) over 5 runs · wall time 67.15 ms · Apple M3 Max · rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew) · Python 3.12.7 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+> **Library time:** median **278.99 ms** (IQR 187.39 to 364.26 ms) over 5 runs · wall time 611.01 ms · shared x86_64 Linux VM, heavily contended at measurement time (load average 19 to 29) · rustc 1.91.1 · Python 3.12.3 · measured 2026-12-01 · [raw results](./benchmarks/results/latest.json)
 <!-- bench-provenance:end -->
 
 ---
@@ -308,4 +308,4 @@ Each library implements one mechanism for one decision an autonomous agent syste
 
 ## License
 
-MIT License — Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).
+MIT License. Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).
