@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).parent
 DAMPING = 0.85
@@ -60,7 +61,7 @@ def gold_graph() -> tuple[list[tuple[str, str, str]], dict[str, str]]:
     return triples, types
 
 
-def score(triples: list[tuple[str, str, str]], types: dict[str, str]) -> dict:
+def score(triples: list[tuple[str, str, str]], types: dict[str, str]) -> dict[str, Any]:
     queries = json.loads((HERE / "g3-queries.json").read_text())["queries"]
     rows = []
     hits = 0

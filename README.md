@@ -6,15 +6,71 @@
 
 **Shadow-priced, dependency-closed context compilation and memory write amortization for multi-hop agent RAG.**
 
-[![Crates.io](https://img.shields.io/crates/v/kantor.svg?style=flat-square&logo=rust)](https://crates.io/crates/kantor)
-[![PyPI](https://img.shields.io/pypi/v/kantor.svg?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/kantor/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/kantor/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/kantor-py/pyproject.toml)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/kantor/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
 
 [**Quickstart**](#quickstart) · [**Money Shot & Benchmarks**](#benchmark-50-three-hop-knowledge-graph-workloads) · [**Mathematical Spec**](#mathematical-specification) · [**API Reference**](#api-reference) · [**Agent Economics Suite**](#the-agent-economics-suite)
 
 </div>
+
+---
+
+`kantor` takes candidate context chunks (`ContextAtom`) with token counts, expected gains, DAG ancestor dependencies, KV-cache prefix groups, and source trust tiers, and compiles a dependency-closed subset against a token shadow price $\lambda$ or hard token budget—with Minoux lazy-greedy submodular overlap discounting (`compile_with_overlaps`) and discounted-NPV memory write gating (`should_write`, `compact_memory`).
+
+## Run It
+
+From a fresh clone, with a stable Rust toolchain:
+
+```sh
+git clone https://github.com/david-engelmann/kantor
+cd kantor
+cargo run -q -p kantor --example quickstart
+```
+
+Output:
+
+```text
+Selected: ["sys_core", "entity_hop1"] | Dropped: {"web_spam": BelowShadowPrice} | Raw=650 | Eff=200.0 | CacheSaved=450.0
+Write approved=true PV=3.322 cost=1.200 net=+2.122
+```
+
+The example is [`crates/kantor/examples/quickstart.rs`](./crates/kantor/examples/quickstart.rs) (with matching Python example [`examples/quickstart.py`](./examples/quickstart.py)). It compiles a three-atom workload containing a cached `Trusted` system root (`sys_core`), a 1-hop `Internal` entity that depends on `sys_core`, and a 2-hop `ExternalUntrusted` web chunk (`web_spam`). `kantor` keeps the closed `["sys_core", "entity_hop1"]` subgraph (`450.0` effective tokens saved by KV-cache pricing), rejects `web_spam` with `DropReason::BelowShadowPrice`, and approves a 120-token memory write whose discounted 6-read NPV (`3.322`) exceeds its shadow write cost (`1.200`).
+
+## Scope
+
+| In scope | Entry point |
+| :--- | :--- |
+| Exact Picard Dinic $s$-$t$ min-cut dependency-closed context compilation under a shadow price $\lambda$ or Lagrangian-bisected token budget, emitted cached-prefix-first in topological order | `ContextCompiler::new`, `ContextCompiler::compile`, `ContextCompiler::compile_batch` |
+| Minoux lazy-greedy dependency-closed compilation with pairwise submodular overlap penalties and counterfactual `DropReason::Redundant` attribution | `ContextCompiler::compile_with_overlaps`, `OverlapPenalty::new`, `DropReason` |
+| Effective KV-cache / untrusted token cost and multi-hop branching dilution $b^d$ helpers | `ContextCompiler::effective_atom_tokens`, `ContextCompiler::adjusted_atom_gain`, `ContextAtom::new`, `TrustTier` |
+| Write-side discounted multi-read NPV gating and budgeted long-term memory compaction | `ContextCompiler::should_write`, `ContextCompiler::compact_memory`, `MemoryEntry::new` |
+| Deterministic binary snapshots (`KTC1`) and Python `pickle` support | `ContextCompiler::to_bytes`, `ContextCompiler::from_bytes` |
+| Prototype Neo4j Ontology Graph Specification (`OGS 1.1.0`) schema-to-atom importer | [`examples/ogs/import_compile.py`](./examples/ogs/import_compile.py), [`docs/ontology-graph-spec.md`](./docs/ontology-graph-spec.md) |
+| Python `abi3` bindings with full `.pyi` type stubs | `crates/kantor-py` |
+
+| Out of scope | Notes |
+| :--- | :--- |
+| Embedding models, vector indexes, tokenizers, or LLM API calls | Token counts, expected gains, dependencies, and pairwise overlaps are caller-supplied inputs |
+| Enforcing database schema or cardinality rules at write time | `kantor` compiles schema/RAG context packets; database constraints remain with the store |
+| Dynamic multi-tenant congestion pricing over time | Pair `ContextCompiler` shadow prices with [`pigou`](https://github.com/david-engelmann/pigou) or [`walras`](https://github.com/david-engelmann/walras) |
+
+## Related Repos
+
+- [`pigou`](https://github.com/david-engelmann/pigou) adjusts live multi-resource congestion tolls $\lambda_t$ that feed directly into `ContextCompiler::new(shadow_price, ...)`.
+- [`walras`](https://github.com/david-engelmann/walras) computes multi-resource general-equilibrium shadow prices across context tokens, GPU seconds, and review bandwidth.
+- [`weitzman`](https://github.com/david-engelmann/weitzman) decides which costly retrieval or tool boxes to probe sequentially before compilation.
+- [`kamenica`](https://github.com/david-engelmann/kamenica) compresses upstream telemetry streams under a Shannon mutual-information budget.
+- [`scalepan`](https://github.com/david-engelmann/scalepan) benchmarks `kantor` against cosine Top-$K$ and Maximal Marginal Relevance (`Q6`), plus an ablation anatomy (`S3`) isolating the exact regime where `compile_with_overlaps` beats greedy density.
+
+## Docs
+
+- [docs/README.md](./docs/README.md) is the docs index (covering user guides and the Ontology Graph Specification evaluation records).
+- [docs/api.md](./docs/api.md) covers every public type, method, parameter default, result field, and error condition.
+- [docs/ontology-graph-spec.md](./docs/ontology-graph-spec.md) shows how to compile Neo4j Ontology Graph Specification (`OGS 1.1.0`) documents into dependency-closed context packets.
+- [CHANGELOG.md](./CHANGELOG.md) lists changes by release (`0.1.0` through `0.4.0`).
+- [CONTRIBUTING.md](./CONTRIBUTING.md) lists the local Rust and Python checks.
+- [SECURITY.md](./SECURITY.md) covers reporting a vulnerability.
 
 ---
 
@@ -26,7 +82,7 @@ Naive cosine-similarity Top-$K$ retrieval prices every token at $1.0$ and treats
 3. **Unpriced Fan-Out & Context Rot:** Fails to discount multi-hop branching dilution ($b^d$) or long-context attention decay past $T_{\text{rot}}$.
 4. **Prompt Spam & Memory Bloat:** Admits untrusted external web chunks at the same price as trusted context and writes ephemeral notes into long-term memory without checking read amortization.
 
-Named after Leonid **Kantorovich**'s duality and *shadow prices*, `kantor` compiles dependency-closed ancestor sets against a token shadow price $\lambda$ (or binary-searched Lagrangian multiplier $\lambda^*$ under a hard token budget), emits cached prefix groups strictly first in topological order, penalizes `ExternalUntrusted` distractors, and gates memory writes via discounted read NPV (`should_write`).
+Named after Leonid **Kantorovich**'s duality and *shadow prices*, `kantor` compiles dependency-closed ancestor sets against a token shadow price $\lambda$ (or binary-searched Lagrangian multiplier $\lambda^*$ under a hard token budget), emits cached prefix groups strictly first in topological order, penalizes `ExternalUntrusted` distractors, discounts near-duplicate chunks via Minoux lazy-greedy submodular closure (`compile_with_overlaps`), and gates memory writes via discounted read NPV (`should_write`).
 
 ![kantor 3-hop context compilation money shot](./assets/money-shot.svg)
 
@@ -36,23 +92,36 @@ Named after Leonid **Kantorovich**'s duality and *shadow prices*, `kantor` compi
 
 ![kantor live terminal session](./assets/demo.svg)
 
+This image is the benchmark's real output. [`docs/demo/capture.py`](./docs/demo/capture.py) runs the command and draws what it prints, so the image can be refreshed after a change. With the virtual environment from the Python install below active, run:
+
+```sh
+python docs/demo/capture.py --out assets/demo.svg --title "kantor 3-hop context compilation benchmark" --shown-command "python benchmarks/bench_depth_law.py" -- python benchmarks/bench_depth_law.py
+```
+
 ---
 
 ## Installation
 
-### Python (`PyPI` — prebuilt `abi3` wheels)
+The `kantor` crate and the `kantor` Python package are not published on crates.io or PyPI yet. Install from the repository instead.
+
+### Rust (from git, zero Python dependencies)
 
 ```bash
-pip install kantor
-# or with uv:
-uv add kantor
+cargo add kantor --git https://github.com/david-engelmann/kantor
 ```
 
-### Rust (`crates.io` — zero Python dependencies)
+### Python (build from a clone)
 
 ```bash
-cargo add kantor
+git clone https://github.com/david-engelmann/kantor
+cd kantor
+python3 -m venv .venv
+source .venv/bin/activate
+pip install maturin
+maturin develop --release --manifest-path crates/kantor-py/Cargo.toml
 ```
+
+The bindings compile as `abi3` wheels targeting Python 3.9 and newer.
 
 ---
 
@@ -107,7 +176,7 @@ fn main() -> Result<(), kantor::KantorError> {
 }
 ```
 
-### New in v0.3.0: Near-Duplicate Discounting (`compile_with_overlaps`)
+### Near-Duplicate Discounting (`compile_with_overlaps`, v0.3.0+)
 
 ```python
 from kantor import ContextAtom, ContextCompiler, OverlapPenalty
@@ -122,10 +191,11 @@ pkt = compiler.compile_with_overlaps(
     atoms, [OverlapPenalty("chunk_a", "chunk_a_dup", penalty=4.8)], budget_tokens=200
 )
 print(pkt.selected_ids)  # ['chunk_a', 'chunk_b']: the near-duplicate is discounted out
+print(pkt.dropped)       # {'chunk_a_dup': DropReason.Redundant}
 ```
 
 ```rust
-use kantor::{ContextAtom, ContextCompiler, OverlapPenalty, TrustTier};
+use kantor::{ContextAtom, ContextCompiler, DropReason, OverlapPenalty, TrustTier};
 
 let compiler = ContextCompiler::new(0.02, 0.1, 1.5, None, 0.0).unwrap();
 let atom = |id: &str, gain: f64| {
@@ -134,21 +204,18 @@ let atom = |id: &str, gain: f64| {
 let atoms = vec![atom("chunk_a", 6.0), atom("chunk_a_dup", 5.8), atom("chunk_b", 4.5)];
 let overlaps = vec![OverlapPenalty::new("chunk_a", "chunk_a_dup", 4.8).unwrap()];
 let pkt = compiler.compile_with_overlaps(&atoms, &overlaps, Some(200)).unwrap();
-assert!(!pkt.selected_ids.contains(&"chunk_a_dup".to_owned()));
+assert_eq!(pkt.dropped.get("chunk_a_dup"), Some(&DropReason::Redundant));
 ```
 
 > [!NOTE]
-> This is a greedy closure heuristic with marginal overlap deduction. No approximation guarantee is claimed.
+> `compile_with_overlaps` is a Minoux lazy-greedy closure heuristic with marginal overlap deduction; no worst-case submodular approximation ratio is claimed when DAG closures vary in token size.
 
-### New in v0.4.0: `Redundant` Drop Attribution and the Lazy Overlap Compiler
+### `Redundant` Drop Attribution and the Minoux Lazy Overlap Compiler (v0.4.0)
 
-Two changes to `compile_with_overlaps`:
+Two upgrades to `compile_with_overlaps`:
 
-**Drops now say why.** An atom the overlap compiler excludes only because of its overlap penalties (one that the same compiler, at the same shadow price, would have packed with the penalties zeroed) reports `DropReason::Redundant` instead of `BelowShadowPrice`. The pre-existing labels (`BudgetExceeded`, `ContextRot`, `BelowShadowPrice`) are unchanged, and `Redundant` is only reachable when penalties actually exclude the atom. The attribution is at the level of the run, not of an individual penalty: an atom can inherit the label because its closure-mates were penalty-excluded, or because a dependent the penalty-free run packed would have dragged it in as an ancestor.
-
-**The greedy core is lazy (Minoux).** Each candidate carries an upper bound on its marginal density (the best single-atom density in its closure, which no future density can exceed because a closure's density is a token-weighted average of its atoms' densities and overlap loss and context rot only push it down) and rounds evaluate candidates in bound order, stopping as soon as the best evaluated density beats every outstanding bound. On generic instances the lazy compiler returns the naive scan's exact selection (pinned by a 200-instance randomized oracle). The two can differ only among candidates whose densities agree within the scan's own epsilon (1e-13), where either winner is a valid greedy choice. On the RAG dedup bench corpus the lazy compiler performs **19.0× fewer candidate evaluations** unconstrained and **11.0× fewer** under a hard budget than the naive scan (deterministic counts, pinned by a unit test).
-
-**RAG dedup bench** (`benchmarks/bench_rag_dedup.py`, results in `benchmarks/results/dedup_latest.json`): a deterministic corpus of near-duplicate chunks (clusters of 20 on a shared source, cosine-similarity penalties, 5% token budget) scored under kantor's own accounting against a maximal-marginal-relevance baseline (λ = 0.5, the strongest of the canonical settings tried). At n = 500 kantor packs utility **337.44** (38 chunks, 5,717 tokens) against MMR's **251.21** (13 chunks, 5,795 tokens). Full budgeted compile, wall clock, min of 15 runs with the two builds interleaved on one shared VM: **6.86 ms** lazy vs **34.62 ms** for the pre-0.4.0 scan (5.0×, and 24× at n = 1000 with 17.56 ms vs 428.74 ms). Medians on this VM swing several-fold with load, so the minimum is the reported statistic. The evaluation counts above are the load-independent figures. The A/B record lives in `benchmarks/results/dedup_ab.json`.
+1. **Counterfactual `DropReason::Redundant` attribution.** An atom excluded only because of overlap penalties (one that the same compiler, at the same shadow price and budget, packs when overlap penalties are zeroed) reports `DropReason::Redundant` instead of `BelowShadowPrice`. Pre-existing reasons (`BelowShadowPrice`, `ContextRot`, `BudgetExceeded`) remain unchanged.
+2. **Minoux lazy-greedy upper-bound queue.** Each candidate carries a monotone upper bound on its marginal closure density, and each round stops scanning as soon as the best evaluated density beats every remaining bound. On generic instances the lazy compiler returns the exact naive-scan selection (pinned by a 200-instance randomized oracle in [`crates/kantor/tests/phase2_lazy.rs`](./crates/kantor/tests/phase2_lazy.rs)), performing **19.0x fewer candidate evaluations** unconstrained and **11.0x fewer** under a hard budget on the RAG dedup benchmark ([`benchmarks/bench_rag_dedup.py`](./benchmarks/bench_rag_dedup.py), raw records in [`benchmarks/results/dedup_latest.json`](./benchmarks/results/dedup_latest.json) and [`benchmarks/results/dedup_ab.json`](./benchmarks/results/dedup_ab.json)). At $n = 500$ near-duplicate chunks under a 5% token budget, `kantor` packs utility **337.44** (38 chunks, 5,717 tokens) vs. MMR's ($\lambda = 0.5$) **251.21** (13 chunks, 5,795 tokens).
 
 ---
 
@@ -175,7 +242,7 @@ flowchart LR
 2. **Context-Rot Decay at Cumulative Raw Tokens $T$:**
    $$m_{\text{rot}}(T) = \begin{cases} 1.0 & T_{\text{rot}} \text{ is None or } T \le T_{\text{rot}} \\ \exp\!\left(-r \cdot \frac{T - T_{\text{rot}}}{T_{\text{rot}}}\right) & T > T_{\text{rot}} \end{cases}$$
 3. **Exact Picard Maximum-Weight Closure & Lagrangian Selection:**
-   Maximizing $\sum_{a \in C} (\operatorname{adj\_gain}(a) - \lambda \cdot \operatorname{eff\_tokens}(a))$ over all dependency-closed subsets $C \subseteq V$ reduces via Picard (1976) to exact polynomial-time $s$-$t$ min-cut (Dinic's algorithm), capturing shared-root synergy across multi-leaf subgraphs. When `budget_tokens` binds, `kantor` pairs 28-step parametric Lagrangian bisection for $\lambda^* \ge \lambda$ with $O(1)$-amortized descendant residual fill and context-rot filtering, classifying excluded items into `DropReason::{BelowShadowPrice, ContextRot, BudgetExceeded}`.
+   Maximizing $\sum_{a \in C} (\operatorname{adj\_gain}(a) - \lambda \cdot \operatorname{eff\_tokens}(a))$ over all dependency-closed subsets $C \subseteq V$ reduces via Picard (1976) to exact polynomial-time $s$-$t$ min-cut (Dinic's algorithm), capturing shared-root synergy across multi-leaf subgraphs. When `budget_tokens` binds, `kantor` pairs 28-step parametric Lagrangian bisection for $\lambda^* \ge \lambda$ with $O(1)$-amortized descendant residual fill and context-rot filtering, classifying excluded items into `DropReason::{BelowShadowPrice, ContextRot, BudgetExceeded}` (plus `DropReason::Redundant` under `compile_with_overlaps`).
 4. **Write-Side Amortization (`should_write`):**
    $$\operatorname{PV}_{\text{reads}} = \begin{cases} R \cdot g_{\text{read}} & d = 0 \\ g_{\text{read}} \frac{1 - (1 - d)^R}{d} & d > 0 \end{cases}, \qquad \text{approve iff } \operatorname{PV}_{\text{reads}} - \lambda \cdot w_{\text{tokens}} > 0$$
 
@@ -186,20 +253,20 @@ flowchart LR
 | Type / Method | Signature | Description |
 | :--- | :--- | :--- |
 | `TrustTier` | `Trusted \| Internal \| ExternalUntrusted` | Source provenance tier determining untrusted token surcharges. |
-| `DropReason` | `BelowShadowPrice \| ContextRot \| BudgetExceeded` | Counterfactual exclusion reason for dropped atoms. |
-| `ContextAtom` | `(id, tokens, expected_gain, hop_depth=0, branching_factor=1.0, cache_prefix_group=None, is_cached_prefix=False, trust_tier=Trusted, dependencies=None)` | Candidate context unit with structural dependencies. |
-| `ContextCompiler` | `(shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0)` | Exact Picard Dinic $s$-$t$ min-cut + Lagrangian prompt & memory compiler (`pickle`-able). |
+| `DropReason` | `BelowShadowPrice \| ContextRot \| BudgetExceeded \| Redundant` | Counterfactual exclusion reason for dropped atoms (`Redundant` when excluded by `OverlapPenalty`). |
+| `ContextAtom` | `(id, tokens, expected_gain, hop_depth=0, branching_factor=1.0, cache_prefix_group=None, is_cached_prefix=False, trust_tier=Trusted, dependencies=None)` | Candidate context unit with DAG ancestor dependencies. |
+| `ContextCompiler` | `(shadow_price, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=None, rot_rate=0.0)` | Picard Dinic $s$-$t$ min-cut + Lagrangian prompt & memory compiler (`to_bytes` / `from_bytes` / `pickle`). |
 | `OverlapPenalty` | `(atom_a, atom_b, penalty)` | Pairwise submodular redundancy penalty applied when both chunks are co-selected. |
-| `compiler.compile` / `compile_batch` | `(atoms \| workloads, budget_tokens=None) -> CompiledPacket \| list` | Returns `selected_ids`, `dropped`, `raw_tokens`, `effective_tokens`, `cache_savings_tokens`, `total_utility`, `implied_lambda`. |
-| `compiler.compile_with_overlaps` | `(atoms, overlaps, budget_tokens=None) -> CompiledPacket` | Submodular overlap-discounted dependency-closed context compilation under optional token budget. |
-| `compiler.should_write` | `(write_tokens, expected_reads, gain_per_read, decay_rate=0.0) -> WriteDecision` | Evaluates discounted multi-read NPV against write shadow cost. |
+| `compiler.compile` / `compile_batch` | `(atoms \| workloads, budget_tokens=None) -> CompiledPacket \| list[CompiledPacket]` | Returns `selected_ids`, `dropped`, `raw_tokens`, `effective_tokens`, `cache_savings_tokens`, `total_utility`, `implied_lambda`. |
+| `compiler.compile_with_overlaps` | `(atoms, overlaps, budget_tokens=None) -> CompiledPacket` | Minoux lazy-greedy overlap-discounted dependency-closed context compilation under optional token budget. |
+| `compiler.should_write` | `(write_tokens, expected_reads, gain_per_read, decay_rate=0.0) -> WriteDecision` | Evaluates discounted multi-read NPV (`pv_reads`, `write_cost`, `net_value`, `approved`). |
 | `compiler.compact_memory` | `(entries, capacity_tokens=None) -> CompactionPlan` | Shadow-priced retention & eviction across `MemoryEntry` items under a long-term memory cap. |
 
 ---
 
 ## Benchmark: 50 Three-Hop Knowledge-Graph Workloads
 
-Reproduce locally with `./.venv/bin/python benchmarks/bench_depth_law.py`:
+Reproduce locally with `python benchmarks/bench_depth_law.py`:
 
 ```text
 kantor 3-Hop Knowledge-Graph Compilation Benchmark (50 workloads, budget = 4,000 tokens)
@@ -220,21 +287,22 @@ Full 3-Hop Dump              13401.3        14416.5          43.752             
 
 ## The Agent Economics Suite
 
-`kantor` is part of an eleven-library pure-Rust + Python microeconomic stack for reliable multi-agent systems:
+Each library implements one mechanism for one decision an autonomous agent system makes repeatedly.
 
-| Library | Mechanism | Production Problem Solved |
-| :--- | :--- | :--- |
-| [**`chow`**](https://github.com/david-engelmann/chow) | Costly State Verification & Bellman Cascades | Routes noisy inspection tiers & Stackelberg spot audits (`-75.0%` cost vs. static cutoff). |
-| [**`wald`**](https://github.com/david-engelmann/wald) | Anytime-Valid Betting E-Processes & A/B | Sequential evals, drift detectors & `e-BH` FDR (`-63.6%` samples, valid $\alpha \le 5\%$). |
-| [**`brierbook`**](https://github.com/david-engelmann/brierbook) | Cholesky Correlation LMSR & Truth Serum | Discounts correlated LLM judge clones + small-$N$ RBTS (`82.2%` vs. `63.0%` majority vote). |
-| **`kantor`** *(this repo)* | Picard Min-Cut & Shadow-Price Context Compiler | Exact DAG ancestor closures with KV-cache & spam pricing (`100.3%` util @ `19.0%` cost). |
-| [**`deror`**](https://github.com/david-engelmann/deror) | Karma Clearinghouse, Bundles & Cycle Netting | Non-monetary Gale-Shapley / Walrasian locks & deadlock swaps (`1.0 ep` p99, `0` lockouts). |
-| [**`pigou`**](https://github.com/david-engelmann/pigou) | EIP-1559 Congestion Tolls & Naor Admission | Multi-resource token base-fees & queue tolls (`0` HTTP 429 storms, live `kantor` $\lambda_t$). |
-| [**`weitzman`**](https://github.com/david-engelmann/weitzman) | Pandora's Box Optimal Sequential Search | Exact reservation-price Best-of-$N$ & DAG probing (`>55%` compute saved vs. fixed Best-of-$N$). |
-| [**`harsanyi`**](https://github.com/david-engelmann/harsanyi) | Counterfactual DAG Shapley & Agent Pruning | Order-ideal Harsanyi attribution, synergy matrices & deadweight subagent pruning. |
-| [**`vickrey`**](https://github.com/david-engelmann/vickrey) | Second-Score Auctions, VCG & Escrows | Multi-attribute subagent procurement & Holmström–Laffont anti-shirking bonds. |
-| [**`kamenica`**](https://github.com/david-engelmann/kamenica) | Rational Inattention & Persuasion Auditing | Blahut–Arimoto telemetry compression & selective-disclosure sycophancy detection. |
-| [**`walras`**](https://github.com/david-engelmann/walras) | Fisher DRF & Arrow–Debreu General Equilibrium | Multi-resource Eisenberg–Gale / Leontief DRF shadow prices & 11-crate full-stack clearing. |
+| Library | Mechanism |
+| :--- | :--- |
+| [`chow`](https://github.com/david-engelmann/chow) | Costly state verification, Bellman cascades, and spot-audit scheduling |
+| [`wald`](https://github.com/david-engelmann/wald) | Anytime-valid betting e-processes, confidence sequences, and drift detectors |
+| [`brierbook`](https://github.com/david-engelmann/brierbook) | Correlation-discounted judge markets, calibration reports, and Bayesian Truth Serum |
+| **`kantor`** *(this repo)* | Shadow-priced, dependency-closed context compilation and submodular overlap discounting |
+| [`deror`](https://github.com/david-engelmann/deror) | Non-monetary karma clearinghouse, matching, advance locks, and deadlock netting |
+| [`pigou`](https://github.com/david-engelmann/pigou) | Multi-resource congestion tolls, per-tenant budget caps, and queue admission pricing |
+| [`weitzman`](https://github.com/david-engelmann/weitzman) | Pandora's Box reservation prices, conjugate prior updates, and sequential search |
+| [`harsanyi`](https://github.com/david-engelmann/harsanyi) | Counterfactual DAG Shapley credit attribution, Owen sampling, and step pruning |
+| [`vickrey`](https://github.com/david-engelmann/vickrey) | Second-score procurement auctions, optimal reserve scores, VCG, and escrows |
+| [`kamenica`](https://github.com/david-engelmann/kamenica) | Rational-inattention channel frontier compression and persuasion auditing |
+| [`walras`](https://github.com/david-engelmann/walras) | Fisher, CES, and Arrow-Debreu general equilibrium clearing with KKT certificates |
+| [`scalepan`](https://github.com/david-engelmann/scalepan) | Pre-registered benchmarks comparing each mechanism against strong baselines |
 
 ---
 

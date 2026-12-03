@@ -15,7 +15,15 @@ fn to_py_err(err: KantorError) -> PyErr {
     PyValueError::new_err(err.to_string())
 }
 
-#[pyclass(name = "TrustTier", module = "kantor", eq, eq_int, hash, frozen)]
+#[pyclass(
+    name = "TrustTier",
+    module = "kantor",
+    eq,
+    eq_int,
+    hash,
+    frozen,
+    from_py_object
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PyTrustTier {
     Trusted = 0,
@@ -62,7 +70,15 @@ fn extract_trust_tier(obj: &Bound<'_, PyAny>) -> PyResult<CoreTrustTier> {
     ))
 }
 
-#[pyclass(name = "DropReason", module = "kantor", eq, eq_int, hash, frozen)]
+#[pyclass(
+    name = "DropReason",
+    module = "kantor",
+    eq,
+    eq_int,
+    hash,
+    frozen,
+    from_py_object
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PyDropReason {
     BelowShadowPrice = 0,
@@ -82,7 +98,7 @@ impl From<CoreDropReason> for PyDropReason {
     }
 }
 
-#[pyclass(name = "ContextAtom", module = "kantor", frozen)]
+#[pyclass(name = "ContextAtom", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyContextAtom {
     pub(crate) inner: CoreContextAtom,
@@ -191,7 +207,7 @@ impl PyContextAtom {
     }
 }
 
-#[pyclass(name = "MemoryEntry", module = "kantor", frozen)]
+#[pyclass(name = "MemoryEntry", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyMemoryEntry {
     pub(crate) inner: CoreMemoryEntry,
@@ -255,7 +271,7 @@ impl PyMemoryEntry {
     }
 }
 
-#[pyclass(name = "OverlapPenalty", module = "kantor", frozen)]
+#[pyclass(name = "OverlapPenalty", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyOverlapPenalty {
     pub(crate) inner: CoreOverlapPenalty,
@@ -292,7 +308,7 @@ impl PyOverlapPenalty {
     }
 }
 
-#[pyclass(name = "CompactionPlan", module = "kantor", frozen)]
+#[pyclass(name = "CompactionPlan", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyCompactionPlan {
     inner: CoreCompactionPlan,
@@ -341,7 +357,7 @@ impl PyCompactionPlan {
     }
 }
 
-#[pyclass(name = "CompiledPacket", module = "kantor", frozen)]
+#[pyclass(name = "CompiledPacket", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyCompiledPacket {
     inner: CoreCompiledPacket,
@@ -400,7 +416,7 @@ impl PyCompiledPacket {
     }
 }
 
-#[pyclass(name = "WriteDecision", module = "kantor", frozen)]
+#[pyclass(name = "WriteDecision", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyWriteDecision {
     inner: CoreWriteDecision,
@@ -445,7 +461,7 @@ impl PyWriteDecision {
     }
 }
 
-#[pyclass(name = "ContextCompiler", module = "kantor", frozen)]
+#[pyclass(name = "ContextCompiler", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyContextCompiler {
     inner: CoreContextCompiler,
@@ -524,7 +540,7 @@ impl PyContextCompiler {
         let core_atoms: Vec<CoreContextAtom> = atoms.into_iter().map(|a| a.inner).collect();
         let inner_ref = &self.inner;
         let inner = py
-            .allow_threads(|| inner_ref.compile(&core_atoms, parsed_budget))
+            .detach(|| inner_ref.compile(&core_atoms, parsed_budget))
             .map_err(to_py_err)?;
         Ok(PyCompiledPacket { inner })
     }
@@ -543,7 +559,7 @@ impl PyContextCompiler {
             .collect();
         let inner_ref = &self.inner;
         let out = py
-            .allow_threads(|| inner_ref.compile_batch(&core_workloads, parsed_budget))
+            .detach(|| inner_ref.compile_batch(&core_workloads, parsed_budget))
             .map_err(to_py_err)?;
         Ok(out
             .into_iter()
@@ -564,7 +580,7 @@ impl PyContextCompiler {
         let core_ov: Vec<CoreOverlapPenalty> = overlaps.into_iter().map(|o| o.inner).collect();
         let inner_ref = &self.inner;
         let inner = py
-            .allow_threads(|| inner_ref.compile_with_overlaps(&core_atoms, &core_ov, parsed_budget))
+            .detach(|| inner_ref.compile_with_overlaps(&core_atoms, &core_ov, parsed_budget))
             .map_err(to_py_err)?;
         Ok(PyCompiledPacket { inner })
     }
@@ -600,7 +616,7 @@ impl PyContextCompiler {
         let core_entries: Vec<CoreMemoryEntry> = entries.into_iter().map(|e| e.inner).collect();
         let inner_ref = &self.inner;
         let inner = py
-            .allow_threads(|| inner_ref.compact_memory(&core_entries, parsed_cap))
+            .detach(|| inner_ref.compact_memory(&core_entries, parsed_cap))
             .map_err(to_py_err)?;
         Ok(PyCompactionPlan { inner })
     }
@@ -615,7 +631,7 @@ impl PyContextCompiler {
         Ok(Self { inner })
     }
 
-    fn __reduce__<'py>(&self, py: Python<'py>) -> PyResult<(PyObject, (Bound<'py, PyBytes>,))> {
+    fn __reduce__<'py>(&self, py: Python<'py>) -> PyResult<(Py<PyAny>, (Bound<'py, PyBytes>,))> {
         let cls = py.get_type::<Self>();
         let from_bytes = cls.getattr("from_bytes")?.unbind();
         Ok((from_bytes, (self.to_bytes(py),)))

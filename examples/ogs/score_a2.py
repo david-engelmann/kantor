@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).parent
 
@@ -29,7 +30,7 @@ def main() -> None:
     ent = {"tp": 0, "fp": 0, "fn": 0}
     span = {"tp": 0, "fp": 0, "fn": 0}
     rel = {"tp": 0, "fp": 0, "fn": 0}
-    per_doc = {}
+    per_doc: dict[str, Any] = {}
     triples_pred: list[tuple[str, str, str]] = []
     types_pred: dict[str, str] = {}
 
@@ -58,7 +59,7 @@ def main() -> None:
             triples_pred.append((h, rtype, t))
         for t, label in pred_ent:
             types_pred[t] = label
-        d = {
+        d: dict[str, Any] = {
             "ent_tp": len(pred_ent & gold_ent),
             "ent_fp": len(pred_ent - gold_ent),
             "ent_fn": len(gold_ent - pred_ent),
@@ -82,7 +83,7 @@ def main() -> None:
         rel["fp"] += d["rel_fp"]
         rel["fn"] += d["rel_fn"]
 
-    def prf(c: dict) -> dict:
+    def prf(c: dict[str, int]) -> dict[str, Any]:
         p = c["tp"] / (c["tp"] + c["fp"]) if c["tp"] + c["fp"] else 0.0
         r = c["tp"] / (c["tp"] + c["fn"]) if c["tp"] + c["fn"] else 0.0
         f = 2 * p * r / (p + r) if p + r else 0.0

@@ -11,35 +11,36 @@ topology-only (no type filter).
 from __future__ import annotations
 
 import asyncio
-import functools
+from collections.abc import Awaitable, Callable
 import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
-import networkx as nx
-import numpy as np
+import networkx as nx  # type: ignore[import-untyped]
+import numpy as np  # type: ignore[import-not-found]
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 WORK = Path.home() / "workspace/agent-economics/a2-run/lightrag-work2"
 
-from lightrag import LightRAG  # noqa: E402
-from lightrag.llm.openai import openai_complete_if_cache  # noqa: E402
-from lightrag.utils import EmbeddingFunc  # noqa: E402
+from lightrag import LightRAG  # type: ignore[import-not-found]  # noqa: E402
+from lightrag.llm.openai import openai_complete_if_cache  # type: ignore[import-not-found]  # noqa: E402
+from lightrag.utils import EmbeddingFunc  # type: ignore[import-not-found]  # noqa: E402
 from g3_ppr import gold_graph, pagerank  # noqa: E402
 import g3_ppr  # noqa: E402
 
 
-def build_embedder():
-    import torch
-    from transformers import AutoModel, AutoTokenizer
+def build_embedder() -> Callable[[list[str]], Awaitable[Any]]:
+    import torch  # type: ignore[import-not-found]
+    from transformers import AutoModel, AutoTokenizer  # type: ignore[import-not-found]
 
     tok = AutoTokenizer.from_pretrained("sentence-transformers/all-MiniLM-L6-v2")
     model = AutoModel.from_pretrained("sentence-transformers/all-MiniLM-L6-v2")
     model.eval()
 
-    async def embed(texts: list[str]) -> np.ndarray:
+    async def embed(texts: list[str]) -> Any:
         enc = tok(texts, padding=True, truncation=True, max_length=512, return_tensors="pt")
         with torch.no_grad():
             out = model(**enc).last_hidden_state
@@ -52,7 +53,13 @@ def build_embedder():
 
 async def main() -> None:
     corpus = json.loads((HERE / "a2-corpus.json").read_text())["documents"]
-    async def llm(prompt, system_prompt=None, history_messages=None, **kwargs):
+
+    async def llm(
+        prompt: str,
+        system_prompt: str | None = None,
+        history_messages: list[dict[str, Any]] | None = None,
+        **kwargs: Any,
+    ) -> Any:
         # LightRAG 1.5.8 passes its own model= from the role config;
         # a functools.partial binding collides with it, so the model
         # is fixed here inside a plain wrapper instead.
@@ -72,7 +79,7 @@ async def main() -> None:
         embedding_func=EmbeddingFunc(embedding_dim=384, max_token_size=512, func=build_embedder()),
     )
     await rag.initialize_storages()
-    per_doc = {}
+    per_doc: dict[str, float] = {}
     t_all = time.time()
     for doc in corpus:
         t0 = time.time()
@@ -90,11 +97,11 @@ async def main() -> None:
         storage = rag.chunk_entity_relation_graph
         raw_nodes = await storage.get_all_nodes()
         raw_edges = await storage.get_all_edges()
-        nodes = [(str(n["id"]), n) for n in raw_nodes]
+        nodes = [(str(n["id"]), dict(n)) for n in raw_nodes]
         edges = [(str(e["source"]), str(e["target"])) for e in raw_edges]
-        graph = None
     _g_triples, g_types = gold_graph()
-    triples, types = [], {}
+    triples: list[tuple[str, str, str]] = []
+    types: dict[str, str] = {}
     for n, data in nodes:
         name = n.strip('"')
         types[name] = g_types.get(name, str(data.get("entity_type", "unknown")).strip('"'))
@@ -103,7 +110,8 @@ async def main() -> None:
 
     typed = g3_ppr.score(triples, types)
     queries = json.loads((HERE / "g3-queries.json").read_text())["queries"]
-    topo_rows, topo_hits = [], 0
+    topo_rows: list[dict[str, Any]] = []
+    topo_hits = 0
     for q in queries:
         rank = pagerank(triples, q["seed"])
         cand = sorted(((s, n) for n, s in rank.items() if n != q["seed"]), reverse=True)

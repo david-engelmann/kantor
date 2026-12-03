@@ -21,6 +21,7 @@ import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 CHAT = "/home/hatch/workspace/custom-connectors/custom.legacy-openrouter/bin/chat.py"
 ENV_PATH = "/opt/muse/skills/custom-connector-setup/bin"
@@ -28,7 +29,7 @@ MODEL = sys.argv[2] if len(sys.argv) > 2 else "openai/gpt-4o-mini"
 SEM = threading.Semaphore(2)
 
 
-def complete(messages: list[dict]) -> str:
+def complete(messages: list[dict[str, Any]]) -> str:
     system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
     user = "\n\n".join(
         m["content"] if m["role"] == "user" else f"{m['role']}: {m['content']}"
@@ -49,10 +50,10 @@ def complete(messages: list[dict]) -> str:
 
 
 class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *args):  # keep the log clean
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         pass
 
-    def do_POST(self):
+    def do_POST(self) -> None:
         if not self.path.rstrip("/").endswith("/chat/completions"):
             self.send_error(404)
             return

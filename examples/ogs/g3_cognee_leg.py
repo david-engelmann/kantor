@@ -14,6 +14,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("LLM_PROVIDER", "openai")
 os.environ.setdefault("LLM_MODEL", "openai/gpt-4o-mini")
@@ -35,7 +36,7 @@ os.environ.setdefault("COGNEE_ROOT", str(ROOT))
 os.environ.setdefault("DATA_ROOT_DIRECTORY", str(ROOT / "data"))
 os.environ.setdefault("SYSTEM_ROOT_DIRECTORY", str(ROOT / "system"))
 
-import cognee  # noqa: E402
+import cognee  # type: ignore[import-not-found]  # noqa: E402
 from g3_ppr import gold_graph, pagerank, score  # noqa: E402
 
 
@@ -50,12 +51,12 @@ async def main() -> None:
     await cognee.cognify(datasets=["g3corpus"])
     t_cognify = time.time() - t1
 
-    out: dict = {
+    out: dict[str, Any] = {
         "add_seconds": round(t_add, 2),
         "cognify_seconds": round(t_cognify, 2),
     }
     try:
-        from cognee.infrastructure.databases.graph import get_graph_engine
+        from cognee.infrastructure.databases.graph import get_graph_engine  # type: ignore[import-not-found]
 
         engine = await get_graph_engine()
         nodes, edges = await engine.get_graph_data()
@@ -65,13 +66,14 @@ async def main() -> None:
         def c(n: str) -> str:
             return canon.get(str(n).casefold(), str(n))
 
-        triples, types = [], {}
+        triples: list[tuple[str, str, str]] = []
+        types: dict[str, str] = {}
         for node in nodes:
             nid, data = node[0], node[1] if len(node) > 1 else {}
             name = c(data.get("name", str(nid)) if isinstance(data, dict) else str(nid))
             types[name] = g_types.get(name, "unknown")
             types.setdefault(c(str(nid)), types[name])
-        id2name = {}
+        id2name: dict[str, str] = {}
         for node in nodes:
             nid, data = node[0], node[1] if len(node) > 1 else {}
             id2name[str(nid)] = c(data.get("name", str(nid)) if isinstance(data, dict) else str(nid))
@@ -83,7 +85,8 @@ async def main() -> None:
         out["graph_edges"] = len(triples)
         out["ppr_typed_casefold"] = score(triples, types)
         queries = json.loads((HERE / "g3-queries.json").read_text())["queries"]
-        rows, hits = [], 0
+        rows: list[dict[str, Any]] = []
+        hits = 0
         for q in queries:
             rank = pagerank(triples, q["seed"])
             cand = sorted(((s, n) for n, s in rank.items() if n != q["seed"]), reverse=True)

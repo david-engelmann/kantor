@@ -16,6 +16,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
@@ -25,7 +26,9 @@ from g3_ppr import gold_graph, score  # noqa: E402
 from import_compile import est_tokens  # noqa: E402
 
 
-def compile_graph(triples, types, budget: int) -> dict:
+def compile_graph(
+    triples: list[tuple[str, str, str]], types: dict[str, str], budget: int
+) -> dict[str, Any]:
     atoms = []
     for name in types:
         atoms.append(
@@ -68,8 +71,10 @@ def compile_graph(triples, types, budget: int) -> dict:
 def main() -> None:
     scores = json.loads((HERE / "a2-scores.json").read_text())
     ext = scores["extracted_graph"]
-    ext_triples = [tuple(t) for t in ext["triples"]]
-    ext_types = ext["types"]
+    ext_triples: list[tuple[str, str, str]] = [
+        (str(t[0]), str(t[1]), str(t[2])) for t in ext["triples"]
+    ]
+    ext_types: dict[str, str] = dict(ext["types"])
     g_triples, g_types = gold_graph()
 
     out = {

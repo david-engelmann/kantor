@@ -18,13 +18,14 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from typing import Any
 
-from gliner2 import AutoExtractor, Schema
+from gliner2 import AutoExtractor, Schema  # type: ignore[import-not-found]
 
 HERE = Path(__file__).parent
 
 
-def schema_from_ogs(doc: dict) -> Schema:
+def schema_from_ogs(doc: dict[str, Any]) -> Any:
     entities: dict[str, dict[str, str]] = {}
     for name, node in (doc.get("nodes") or {}).items():
         entities[name] = {"description": node.get("description", name)}
@@ -42,7 +43,7 @@ def schema_from_ogs(doc: dict) -> Schema:
 
 def main() -> None:
     corpus = json.loads((HERE / "a2-corpus.json").read_text())
-    schemas = {}
+    schemas: dict[str, Any] = {}
     for name in ("movies", "agent-economy"):
         doc = json.loads((HERE / f"{name}.json").read_text())
         schemas[doc["id"]] = schema_from_ogs(doc)
@@ -56,13 +57,18 @@ def main() -> None:
     load_s = time.time() - t0
     print(f"model loaded in {load_s:.1f}s")
 
-    results = {"model": "fastino/gliner2.5-base-v1", "load_seconds": load_s, "docs": []}
+    docs_out: list[dict[str, Any]] = []
+    results: dict[str, Any] = {
+        "model": "fastino/gliner2.5-base-v1",
+        "load_seconds": load_s,
+        "docs": docs_out,
+    }
     for entry in corpus["documents"]:
         schema = schemas[domain_schema[entry["domain"]]]
         t1 = time.time()
         out = extractor.extract(entry["text"], schema)
         dt = time.time() - t1
-        results["docs"].append({"id": entry["id"], "seconds": dt, "raw": out})
+        docs_out.append({"id": entry["id"], "seconds": dt, "raw": out})
         print(f"{entry['id']}: {dt:.2f}s -> {json.dumps(out)[:220]}")
     (HERE / "a2-raw-results.json").write_text(json.dumps(results, indent=2, default=str))
     print("raw results saved")

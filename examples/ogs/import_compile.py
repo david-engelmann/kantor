@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import sys
+from typing import Any, Literal
 
 import kantor
 
@@ -37,7 +38,7 @@ def est_tokens(text: str) -> int:
     return max(1, round(len(text.split()) * 1.33))
 
 
-def mapped_targets(doc: dict) -> set[str]:
+def mapped_targets(doc: dict[str, Any]) -> set[str]:
     out: set[str] = set()
     ext = doc.get("extensions") or {}
     for mappings in (ext.get("data_source_mappings") or {}).values():
@@ -49,7 +50,9 @@ def mapped_targets(doc: dict) -> set[str]:
     return out
 
 
-def to_atoms(doc: dict, gains: dict[str, float] | None = None) -> list[kantor.ContextAtom]:
+def to_atoms(
+    doc: dict[str, Any], gains: dict[str, float] | None = None
+) -> list[kantor.ContextAtom]:
     if doc.get("schema") not in SCHEMA_URIS:
         raise ValueError(f"unsupported schema URI: {doc.get('schema')!r}")
     gains = gains or {}
@@ -60,7 +63,7 @@ def to_atoms(doc: dict, gains: dict[str, float] | None = None) -> list[kantor.Co
     def gain(atom_id: str, default: float) -> float:
         return gains.get(atom_id, default)
 
-    def trust(atom_id: str) -> str:
+    def trust(atom_id: str) -> Literal["external_untrusted", "trusted"]:
         return "external_untrusted" if atom_id in untrusted else "trusted"
 
     for name, node in nodes.items():
