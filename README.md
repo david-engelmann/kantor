@@ -37,6 +37,20 @@ Write approved=true PV=3.322 cost=1.200 net=+2.122
 
 The example is [`crates/kantor/examples/quickstart.rs`](./crates/kantor/examples/quickstart.rs) (with matching Python example [`examples/quickstart.py`](./examples/quickstart.py)). It compiles a three-atom workload containing a cached `Trusted` system root (`sys_core`), a 1-hop `Internal` entity that depends on `sys_core`, and a 2-hop `ExternalUntrusted` web chunk (`web_spam`). `kantor` keeps the closed `["sys_core", "entity_hop1"]` subgraph (`450.0` effective tokens saved by KV-cache pricing), rejects `web_spam` with `DropReason::BelowShadowPrice`, and approves a 120-token memory write whose discounted 6-read NPV (`3.322`) exceeds its shadow write cost (`1.200`).
 
+A second example covers near-duplicate chunks and memory compaction:
+
+```bash
+cargo run -q -p kantor --example overlaps_and_memory
+```
+
+```text
+no overlap penalty:   selected=["refund_policy_v1", "refund_policy_v2", "shipping_faq"] utility=14.50
+with overlap penalty: selected=["refund_policy_v1", "shipping_faq"] utility=9.00 dropped={"refund_policy_v2": Redundant}
+memory: retained=["user_prefers_metric"] evicted=["old_ticket_thread", "api_key_rotation_steps", "one_off_debug_log"] used_tokens=40 net_value=0.736 implied_lambda=0.0147
+```
+
+Without an overlap penalty both refund-policy chunks are packed. With a penalty of 5.0 on the pair, `compile_with_overlaps` keeps the higher-gain chunk and reports the other as `Redundant`. `compact_memory` then keeps only `user_prefers_metric` under a 250-token capacity: `api_key_rotation_steps` also beats the shadow price but does not fit, so the implied shadow price rises to its value per token, `0.0147`.
+
 ## Scope
 
 | In scope | Entry point |
