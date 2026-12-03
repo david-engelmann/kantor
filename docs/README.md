@@ -9,8 +9,10 @@ This folder documents the `kantor` crate, its Python bindings, and its Neo4j Ont
 | [api.md](./api.md) | Every public type and method, its parameters, defaults, result fields, snapshots, and errors |
 | [ontology-graph-spec.md](./ontology-graph-spec.md) | How to map Neo4j Ontology Graph Specification (`OGS 1.1.0`) JSON schemas to `ContextAtom` DAGs and compile budgeted subgraphs with [`examples/ogs/import_compile.py`](../examples/ogs/import_compile.py) |
 | [../README.md](../README.md) | Overview, reproducible `cargo run` quickstart, scope table, math specification, and benchmarks |
+| [../examples/README.md](../examples/README.md) | Index of every example and `examples/ogs` file, with the output of each runnable one |
 | [../crates/kantor/examples/quickstart.rs](../crates/kantor/examples/quickstart.rs) | The Rust quickstart shown in the README |
 | [../examples/quickstart.py](../examples/quickstart.py) | The matching flow through the Python `abi3` bindings |
+| [../crates/kantor/examples/overlaps_and_memory.rs](../crates/kantor/examples/overlaps_and_memory.rs) | Overlap penalties with `DropReason::Redundant`, and memory compaction under a token capacity |
 | [../crates/kantor/tests/phase1_oracles.rs](../crates/kantor/tests/phase1_oracles.rs) | Oracle tests checking Picard closure optimality against brute-force subset enumeration and 10k snapshot fuzzing |
 | [../crates/kantor/tests/phase2_lazy.rs](../crates/kantor/tests/phase2_lazy.rs) | Randomized 200-instance equivalence oracle for Minoux lazy overlap compilation and `DropReason::Redundant` |
 | [../benchmarks/bench_depth_law.py](../benchmarks/bench_depth_law.py) | 50-workload 3-hop knowledge-graph benchmark ([../benchmarks/results/latest.json](../benchmarks/results/latest.json)) |

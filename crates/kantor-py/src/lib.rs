@@ -1,3 +1,8 @@
+//! Python bindings for the `kantor` crate, built with PyO3 and imported as the `kantor` package.
+//!
+//! Each class here wraps the core type of the same name and forwards to it; see the `kantor` crate
+//! documentation for the math and the parameter rules.
+
 use std::collections::BTreeMap;
 
 use kantor::{
@@ -15,6 +20,7 @@ fn to_py_err(err: KantorError) -> PyErr {
     PyValueError::new_err(err.to_string())
 }
 
+/// Python `TrustTier`: where a context atom came from, mirroring `kantor::TrustTier`.
 #[pyclass(
     name = "TrustTier",
     module = "kantor",
@@ -26,8 +32,11 @@ fn to_py_err(err: KantorError) -> PyErr {
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PyTrustTier {
+    /// Trusted context, such as a system root; no surcharge.
     Trusted = 0,
+    /// Internal context; no surcharge.
     Internal = 1,
+    /// External content, such as web results, priced with the untrusted surcharge.
     ExternalUntrusted = 2,
 }
 
@@ -70,6 +79,8 @@ fn extract_trust_tier(obj: &Bound<'_, PyAny>) -> PyResult<CoreTrustTier> {
     ))
 }
 
+/// Python `DropReason`: why an atom was left out of a compiled packet, mirroring
+/// `kantor::DropReason`.
 #[pyclass(
     name = "DropReason",
     module = "kantor",
@@ -81,9 +92,13 @@ fn extract_trust_tier(obj: &Bound<'_, PyAny>) -> PyResult<CoreTrustTier> {
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PyDropReason {
+    /// The atom's adjusted gain did not cover its closure's cost at the shadow price.
     BelowShadowPrice = 0,
+    /// The atom is selected when context rot is ignored but not once rot decay applies.
     ContextRot = 1,
+    /// The atom passed the shadow-price test but did not fit the token budget.
     BudgetExceeded = 2,
+    /// The atom was left out because of overlap penalties; only the overlap compiler assigns this.
     Redundant = 3,
 }
 
@@ -98,6 +113,7 @@ impl From<CoreDropReason> for PyDropReason {
     }
 }
 
+/// Python `ContextAtom`: one candidate context or retrieval unit, wrapping `kantor::ContextAtom`.
 #[pyclass(name = "ContextAtom", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyContextAtom {
@@ -207,6 +223,7 @@ impl PyContextAtom {
     }
 }
 
+/// Python `MemoryEntry`: one candidate long-term memory entry, wrapping `kantor::MemoryEntry`.
 #[pyclass(name = "MemoryEntry", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyMemoryEntry {
@@ -271,6 +288,8 @@ impl PyMemoryEntry {
     }
 }
 
+/// Python `OverlapPenalty`: a penalty applied when two near-duplicate atoms are both selected,
+/// wrapping `kantor::OverlapPenalty`.
 #[pyclass(name = "OverlapPenalty", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyOverlapPenalty {
@@ -308,6 +327,8 @@ impl PyOverlapPenalty {
     }
 }
 
+/// Python `CompactionPlan`: the result of `ContextCompiler.compact_memory`, wrapping
+/// `kantor::CompactionPlan`.
 #[pyclass(name = "CompactionPlan", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyCompactionPlan {
@@ -357,6 +378,7 @@ impl PyCompactionPlan {
     }
 }
 
+/// Python `CompiledPacket`: the result of a compile, wrapping `kantor::CompiledPacket`.
 #[pyclass(name = "CompiledPacket", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyCompiledPacket {
@@ -416,6 +438,8 @@ impl PyCompiledPacket {
     }
 }
 
+/// Python `WriteDecision`: the result of `ContextCompiler.should_write`, wrapping
+/// `kantor::WriteDecision`.
 #[pyclass(name = "WriteDecision", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyWriteDecision {
@@ -461,6 +485,7 @@ impl PyWriteDecision {
     }
 }
 
+/// Python `ContextCompiler`: the shadow-price context compiler, wrapping `kantor::ContextCompiler`.
 #[pyclass(name = "ContextCompiler", module = "kantor", frozen, from_py_object)]
 #[derive(Debug, Clone)]
 pub struct PyContextCompiler {

@@ -1,6 +1,6 @@
 <div align="center">
 
-![kantor — Shadow-Price Context & Graph Compiler](./assets/banner.jpg)
+![kantor: Shadow-Price Context & Graph Compiler](./assets/banner.jpg)
 
 # kantor
 
@@ -10,13 +10,13 @@
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/kantor/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
 
-[**Quickstart**](#quickstart) · [**Money Shot & Benchmarks**](#benchmark-50-three-hop-knowledge-graph-workloads) · [**Mathematical Spec**](#mathematical-specification) · [**API Reference**](#api-reference) · [**Agent Economics Suite**](#the-agent-economics-suite)
+[**Quickstart**](#quickstart) · [**Benchmarks**](#benchmark-50-three-hop-knowledge-graph-workloads) · [**Mathematical Spec**](#mathematical-specification) · [**API Reference**](#api-reference) · [**Agent Economics Suite**](#the-agent-economics-suite)
 
 </div>
 
 ---
 
-`kantor` takes candidate context chunks (`ContextAtom`) with token counts, expected gains, DAG ancestor dependencies, KV-cache prefix groups, and source trust tiers, and compiles a dependency-closed subset against a token shadow price $\lambda$ or hard token budget—with Minoux lazy-greedy submodular overlap discounting (`compile_with_overlaps`) and discounted-NPV memory write gating (`should_write`, `compact_memory`).
+`kantor` takes candidate context chunks (`ContextAtom`) with token counts, expected gains, DAG ancestor dependencies, KV-cache prefix groups, and source trust tiers, and compiles a dependency-closed subset against a token shadow price $\lambda$ or hard token budget, with Minoux lazy-greedy submodular overlap discounting (`compile_with_overlaps`) and discounted-NPV memory write gating (`should_write`, `compact_memory`).
 
 ## Run It
 
@@ -36,6 +36,20 @@ Write approved=true PV=3.322 cost=1.200 net=+2.122
 ```
 
 The example is [`crates/kantor/examples/quickstart.rs`](./crates/kantor/examples/quickstart.rs) (with matching Python example [`examples/quickstart.py`](./examples/quickstart.py)). It compiles a three-atom workload containing a cached `Trusted` system root (`sys_core`), a 1-hop `Internal` entity that depends on `sys_core`, and a 2-hop `ExternalUntrusted` web chunk (`web_spam`). `kantor` keeps the closed `["sys_core", "entity_hop1"]` subgraph (`450.0` effective tokens saved by KV-cache pricing), rejects `web_spam` with `DropReason::BelowShadowPrice`, and approves a 120-token memory write whose discounted 6-read NPV (`3.322`) exceeds its shadow write cost (`1.200`).
+
+A second example covers near-duplicate chunks and memory compaction:
+
+```bash
+cargo run -q -p kantor --example overlaps_and_memory
+```
+
+```text
+no overlap penalty:   selected=["refund_policy_v1", "refund_policy_v2", "shipping_faq"] utility=14.50
+with overlap penalty: selected=["refund_policy_v1", "shipping_faq"] utility=9.00 dropped={"refund_policy_v2": Redundant}
+memory: retained=["user_prefers_metric"] evicted=["old_ticket_thread", "api_key_rotation_steps", "one_off_debug_log"] used_tokens=40 net_value=0.736 implied_lambda=0.0147
+```
+
+Without an overlap penalty both refund-policy chunks are packed. With a penalty of 5.0 on the pair, `compile_with_overlaps` keeps the higher-gain chunk and reports the other as `Redundant`. `compact_memory` then keeps only `user_prefers_metric` under a 250-token capacity: `api_key_rotation_steps` also beats the shadow price but does not fit, so the implied shadow price rises to its value per token, `0.0147`.
 
 ## Scope
 
@@ -78,13 +92,13 @@ The example is [`crates/kantor/examples/quickstart.rs`](./crates/kantor/examples
 
 Naive cosine-similarity Top-$K$ retrieval prices every token at $1.0$ and treats chunks as independent bags of text. On real multi-hop knowledge graphs and agent workspaces, Top-$K$ fails in four ways simultaneously:
 1. **Orphaned Graph Leaves:** Admits high-similarity 3-hop leaves while dropping the 1-hop schema and 2-hop entity ancestors needed to interpret them.
-2. **KV-Cache Thrash:** Interleaves dynamic retrieved chunks ahead of cached system/schema prefixes, destroying 90% KV-cache discounts.
+2. **KV-Cache Thrash:** Interleaves dynamic retrieved chunks ahead of cached system/schema prefixes, forfeiting the provider prompt-cache discount on those prefixes.
 3. **Unpriced Fan-Out & Context Rot:** Fails to discount multi-hop branching dilution ($b^d$) or long-context attention decay past $T_{\text{rot}}$.
 4. **Prompt Spam & Memory Bloat:** Admits untrusted external web chunks at the same price as trusted context and writes ephemeral notes into long-term memory without checking read amortization.
 
 Named after Leonid **Kantorovich**'s duality and *shadow prices*, `kantor` compiles dependency-closed ancestor sets against a token shadow price $\lambda$ (or binary-searched Lagrangian multiplier $\lambda^*$ under a hard token budget), emits cached prefix groups strictly first in topological order, penalizes `ExternalUntrusted` distractors, discounts near-duplicate chunks via Minoux lazy-greedy submodular closure (`compile_with_overlaps`), and gates memory writes via discounted read NPV (`should_write`).
 
-![kantor 3-hop context compilation money shot](./assets/money-shot.svg)
+![kantor 3-hop context compilation output](./assets/money-shot.svg)
 
 ---
 
@@ -280,7 +294,7 @@ Full 3-Hop Dump              13401.3        14416.5          43.752             
 ```
 
 <!-- bench-provenance:start -->
-> **Library time:** median **35.18 ms** (IQR 17.96–60.01 ms) over 5 runs · wall time 67.15 ms · Apple M3 Max · rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew) · Python 3.12.7 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+> **Library time:** median **278.99 ms** (IQR 187.39 to 364.26 ms) over 5 runs · wall time 611.01 ms · shared x86_64 Linux VM, heavily contended at measurement time (load average 19 to 29) · rustc 1.91.1 · Python 3.12.3 · measured 2026-12-01 · [raw results](./benchmarks/results/latest.json)
 <!-- bench-provenance:end -->
 
 ---
@@ -308,4 +322,4 @@ Each library implements one mechanism for one decision an autonomous agent syste
 
 ## License
 
-MIT License — Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).
+MIT License. Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).

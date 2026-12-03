@@ -2,7 +2,7 @@
 
 An agent querying a property graph needs the graph's ontology in its prompt, yet full production ontologies frequently exceed the context budget an agent can spend per turn. Dropping schema elements by raw similarity can leave relationship types whose endpoint nodes were evicted or child labels stripped of their implied parent labels.
 
-Neo4j's **Ontology Graph Specification (`OGS 1.1.0`)** encodes node labels, implied label hierarchies, properties, relationships, and external data-source mappings in a single JSON/YAML document—making every structural dependency explicit. [`examples/ogs/import_compile.py`](../examples/ogs/import_compile.py) maps an OGS JSON document into `kantor::ContextAtom` values so `ContextCompiler::compile` selects an affordable, dependency-closed sub-ontology.
+Neo4j's **Ontology Graph Specification (`OGS 1.1.0`)** encodes node labels, implied label hierarchies, properties, relationships, and external data-source mappings in a single JSON/YAML document, making every structural dependency explicit. [`examples/ogs/import_compile.py`](../examples/ogs/import_compile.py) maps an OGS JSON document into `kantor::ContextAtom` values so `ContextCompiler::compile` selects an affordable, dependency-closed sub-ontology.
 
 ## Structural mapping
 
@@ -50,4 +50,4 @@ At a `260`-token cap, `kantor` retains `13` atoms (`226` raw tokens): `Movie`, `
 
 - **Normative JSON Schema validation stays external.** `import_compile.py` checks the `schema` URI (`1.0.0` or `1.1.0`) and referential integrity across endpoints and mappings, rather than re-embedding the 45 KB JSON Schema in `kantor` core.
 - **Database constraint enforcement stays with the graph store.** Cardinality bounds, `one_of`, and regex patterns travel as schema context text for the agent.
-- For full empirical records—including Relate `v1.4.0` constraint/MCP interop and `GLiNER2.5` extraction + Cognee/LightRAG/PageRank comparisons—see [ogs-assessment.md](./ogs-assessment.md), [ogs-a1-interop.md](./ogs-a1-interop.md), and [ogs-a2-g3.md](./ogs-a2-g3.md).
+- For full empirical records, including Relate `v1.4.0` constraint/MCP interop and `GLiNER2.5` extraction + Cognee/LightRAG/PageRank comparisons, see [ogs-assessment.md](./ogs-assessment.md), [ogs-a1-interop.md](./ogs-a1-interop.md), and [ogs-a2-g3.md](./ogs-a2-g3.md).

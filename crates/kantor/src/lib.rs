@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Write–read shadow-price context & knowledge-graph prompt compiler with exact Picard
+//! Write-read shadow-price context & knowledge-graph prompt compiler with exact Picard
 //! `s-t` min-cut dependency closures and bounded memory compaction.
 //!
 //! `kantor` compiles dependency-closed sets of [`ContextAtom`] items under a shadow price
@@ -47,52 +47,94 @@ const SNAP_KANTOR: &[u8; 4] = b"KT02";
 #[derive(Debug, Clone, PartialEq, Error)]
 pub enum KantorError {
     #[error("atom id must be non-empty")]
+    /// An atom or memory entry id is empty or whitespace only.
     EmptyAtomId,
     #[error("duplicate atom id: '{0}'")]
+    /// Two atoms or memory entries share the given id.
     DuplicateAtomId(String),
     #[error("invalid tokens for '{id}': {tokens} (must be > 0)")]
-    InvalidAtomTokens { id: String, tokens: usize },
+    /// An atom or memory entry has a zero token count.
+    InvalidAtomTokens {
+        /// Id of the rejected atom or entry.
+        id: String,
+        /// The rejected token count.
+        tokens: usize,
+    },
     #[error("invalid expected_gain for atom '{id}': {value} (must be finite and >= 0)")]
-    InvalidExpectedGain { id: String, value: f64 },
+    /// An atom's expected gain is not finite or is negative.
+    InvalidExpectedGain {
+        /// Id of the rejected atom.
+        id: String,
+        /// The rejected expected gain.
+        value: f64,
+    },
     #[error("invalid branching_factor for atom '{id}': {value} (must be finite and > 0)")]
-    InvalidBranchingFactor { id: String, value: f64 },
+    /// An atom's branching factor is not finite or not positive.
+    InvalidBranchingFactor {
+        /// Id of the rejected atom.
+        id: String,
+        /// The rejected branching factor.
+        value: f64,
+    },
     #[error("missing dependency '{dependency}' referenced by atom '{atom}'")]
-    MissingDependency { atom: String, dependency: String },
+    /// An atom depends on an id that is not among the candidates.
+    MissingDependency {
+        /// Id of the atom that declares the dependency.
+        atom: String,
+        /// The dependency id that could not be found.
+        dependency: String,
+    },
     #[error("cyclic dependency detected involving atom '{0}'")]
+    /// The dependency graph contains a cycle through the given atom.
     CyclicDependency(String),
     #[error("invalid shadow_price: {0} (must be finite and > 0)")]
+    /// The shadow price is not finite or not positive.
     InvalidShadowPrice(f64),
     #[error("invalid cache_discount: {0} (must be finite and in (0, 1])")]
+    /// The cache discount is not finite or lies outside `(0, 1]`.
     InvalidCacheDiscount(f64),
     #[error("invalid untrusted_surcharge: {0} (must be finite and >= 1.0)")]
+    /// The untrusted surcharge is not finite or is below `1.0`.
     InvalidUntrustedSurcharge(f64),
     #[error("invalid rot_threshold: {0} (must be > 0 when set)")]
+    /// The context-rot threshold was set to zero.
     InvalidRotThreshold(usize),
     #[error("invalid rot_rate: {0} (must be finite and >= 0)")]
+    /// The context-rot rate is not finite or is negative.
     InvalidRotRate(f64),
     #[error("invalid write/memory parameters: {0}")]
+    /// A memory write or compaction parameter is out of range; the message names it.
     InvalidWriteParams(&'static str),
     #[error("invalid overlap penalty: {0}")]
+    /// An [`OverlapPenalty`] failed validation; the message says why.
     InvalidOverlapPenalty(&'static str),
     #[error("overlap penalty references unknown atom '{0}'")]
+    /// An overlap penalty names an atom id that is not among the candidates.
     UnknownOverlapAtom(String),
     #[error("invalid or corrupted binary snapshot: {0}")]
+    /// A byte snapshot could not be decoded; the message says why.
     InvalidSnapshot(&'static str),
 }
 
 /// Source provenance / trust classification of a [`ContextAtom`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum TrustTier {
+    /// Trusted context, such as a system root; no surcharge.
     Trusted,
+    /// Internal context; no surcharge.
     Internal,
+    /// External content, such as web results, priced with the untrusted surcharge.
     ExternalUntrusted,
 }
 
 /// Reason an unselected [`ContextAtom`] was excluded from [`CompiledPacket`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DropReason {
+    /// The atom's adjusted gain did not cover its closure's cost at the shadow price.
     BelowShadowPrice,
+    /// The atom is selected when context rot is ignored but not once rot decay applies.
     ContextRot,
+    /// The atom passed the shadow-price test but did not fit the token budget.
     BudgetExceeded,
     /// The atom was selected by a penalty-free run of the
     /// overlap greedy at the same shadow price but not by the
@@ -111,8 +153,11 @@ pub enum DropReason {
 /// applied when near-duplicate retrieval chunks `atom_a` and `atom_b` are co-selected.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlapPenalty {
+    /// Id of the first atom in the pair.
     pub atom_a: String,
+    /// Id of the second atom in the pair.
     pub atom_b: String,
+    /// Utility subtracted when both atoms are selected (`>= 0`).
     pub penalty: f64,
 }
 
@@ -151,14 +196,23 @@ impl OverlapPenalty {
 /// Candidate context / retrieval unit submitted to [`ContextCompiler::compile`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ContextAtom {
+    /// Unique, non-empty atom id.
     pub id: String,
+    /// Raw token count (`> 0`).
     pub tokens: usize,
+    /// Expected utility before the depth-law adjustment (finite, `>= 0`).
     pub expected_gain: f64,
+    /// Graph hop distance from the query, the exponent in the depth law.
     pub hop_depth: u32,
+    /// Per-hop branching factor `b` in the depth law `gain / b^d` (finite, `> 0`).
     pub branching_factor: f64,
+    /// Optional KV-cache prefix group this atom belongs to.
     pub cache_prefix_group: Option<String>,
+    /// Whether the atom is a cached prefix, priced at the cache discount.
     pub is_cached_prefix: bool,
+    /// Source trust tier; `ExternalUntrusted` atoms pay the untrusted surcharge.
     pub trust_tier: TrustTier,
+    /// Ids of atoms that must be selected whenever this atom is.
     pub dependencies: Vec<String>,
 }
 
@@ -212,31 +266,47 @@ impl ContextAtom {
 /// Output of [`ContextCompiler::compile`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompiledPacket {
+    /// Selected atom ids in emission order.
     pub selected_ids: Vec<String>,
+    /// Every unselected atom id with the reason it was dropped.
     pub dropped: BTreeMap<String, DropReason>,
+    /// Sum of raw token counts over the selected atoms.
     pub raw_tokens: usize,
+    /// Sum of effective (cache-discounted, surcharged) token costs over the selected atoms.
     pub effective_tokens: f64,
+    /// Tokens saved by the cache discount on selected cached-prefix atoms.
     pub cache_savings_tokens: f64,
+    /// Total depth-law adjusted gain of the selection, with rot decay when enabled.
     pub total_utility: f64,
+    /// Shadow price in effect: the configured price, or the searched multiplier when a token budget binds.
     pub implied_lambda: f64,
 }
 
 /// Output of [`ContextCompiler::should_write`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WriteDecision {
+    /// Whether `net_value > 0`.
     pub approved: bool,
+    /// Discounted present value of the expected future reads.
     pub pv_reads: f64,
+    /// Shadow price times the write's token count.
     pub write_cost: f64,
+    /// `pv_reads - write_cost`.
     pub net_value: f64,
 }
 
 /// Candidate long-term memory entry evaluated by [`ContextCompiler::compact_memory`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MemoryEntry {
+    /// Unique, non-empty entry id.
     pub id: String,
+    /// Token count the entry occupies (`> 0`).
     pub tokens: usize,
+    /// Expected number of future reads (finite, `>= 0`).
     pub expected_reads: f64,
+    /// Utility per read (finite, `>= 0`).
     pub gain_per_read: f64,
+    /// Per-read discount rate in `[0, 1]`.
     pub decay_rate: f64,
 }
 
@@ -284,11 +354,17 @@ impl MemoryEntry {
 /// Output of [`ContextCompiler::compact_memory`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompactionPlan {
+    /// Ids of entries kept, in input order.
     pub retained_ids: Vec<String>,
+    /// Ids of entries evicted, in input order.
     pub evicted_ids: Vec<String>,
+    /// Tokens used by the retained entries.
     pub used_tokens: usize,
+    /// Sum of read present values over the retained entries.
     pub total_pv_reads: f64,
+    /// Sum of `pv - shadow_price * tokens` over the retained entries.
     pub total_net_value: f64,
+    /// The shadow price, raised to the highest value density among entries that did not fit the capacity.
     pub implied_lambda: f64,
 }
 
@@ -456,7 +532,7 @@ fn discounted_pv(expected_reads: f64, gain_per_read: f64, decay_rate: f64) -> f6
     }
 }
 
-/// Shadow-price and Picard–Lagrangian context compiler.
+/// Shadow-price and Picard-Lagrangian context compiler.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ContextCompiler {
     shadow_price: f64,
@@ -520,26 +596,31 @@ impl ContextCompiler {
         })
     }
 
+    /// Shadow price per effective token.
     #[must_use]
     pub const fn shadow_price(&self) -> f64 {
         self.shadow_price
     }
 
+    /// Cost multiplier for cached-prefix atoms, in `(0, 1]`.
     #[must_use]
     pub const fn cache_discount(&self) -> f64 {
         self.cache_discount
     }
 
+    /// Cost multiplier for `ExternalUntrusted` atoms (`>= 1.0`).
     #[must_use]
     pub const fn untrusted_surcharge(&self) -> f64 {
         self.untrusted_surcharge
     }
 
+    /// Context-rot threshold in raw tokens, if rot is enabled.
     #[must_use]
     pub const fn rot_threshold(&self) -> Option<usize> {
         self.rot_threshold
     }
 
+    /// Context-rot decay rate (`>= 0`).
     #[must_use]
     pub const fn rot_rate(&self) -> f64 {
         self.rot_rate
