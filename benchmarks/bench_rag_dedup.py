@@ -201,7 +201,7 @@ def main() -> None:
         "version": pkg_version("kantor"),
         "measured_on": "2026-12-01",
         "machine": {
-            "cpu": platform.processor() or "AMD EPYC 9D25 (Muse VM, shared)",
+            "cpu": platform.processor() or "AMD EPYC 9D25 (shared VM)",
             "os": platform.platform(),
             "python": platform.python_version(),
             "rustc": rustc,

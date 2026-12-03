@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 //! Write-read shadow-price context & knowledge-graph prompt compiler with exact Picard
 //! `s-t` min-cut dependency closures and bounded memory compaction.
 //!
