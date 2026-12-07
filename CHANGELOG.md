@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Upgraded `kantor-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, and refreshed `assets/demo.svg` via `docs/demo/capture.py`.
+- Upgraded `kantor-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference, `docs/how-it-works.md`, `examples/overlaps_and_memory.py`, and refreshed `assets/demo.svg` via `docs/demo/capture.py`.
 
 ### Added
 - Census charges A2 and G3 executed (docs/ogs-a2-g3.md):

@@ -80,6 +80,7 @@ Without an overlap penalty both refund-policy chunks are packed. With a penalty 
 ## Docs
 
 - [docs/README.md](./docs/README.md) is the docs index (covering user guides and the Ontology Graph Specification evaluation records).
+- [docs/how-it-works.md](./docs/how-it-works.md) walks through shadow-priced compilation, Dinic closure, overlap discounting, and memory NPV amortization with worked numbers.
 - [docs/api.md](./docs/api.md) covers every public type, method, parameter default, result field, and error condition.
 - [docs/ontology-graph-spec.md](./docs/ontology-graph-spec.md) shows how to compile Neo4j Ontology Graph Specification (`OGS 1.1.0`) documents into dependency-closed context packets.
 - [CHANGELOG.md](./CHANGELOG.md) lists changes by release (`0.1.0` through `0.4.0`).

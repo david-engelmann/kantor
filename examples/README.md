@@ -7,6 +7,7 @@ The Rust examples live in [crates/kantor/examples](../crates/kantor/examples). T
 | [quickstart.rs](../crates/kantor/examples/quickstart.rs) | One compile with a cached system prefix, a dependent entity, and a dropped low-value atom, then one memory write decision | `cargo run -p kantor --example quickstart` |
 | [overlaps_and_memory.rs](../crates/kantor/examples/overlaps_and_memory.rs) | Overlap penalties with `DropReason::Redundant`, and memory compaction under a token capacity | `cargo run -p kantor --example overlaps_and_memory` |
 | [quickstart.py](./quickstart.py) | The Rust quickstart through the Python binding | `./.venv/bin/python examples/quickstart.py` |
+| [overlaps_and_memory.py](./overlaps_and_memory.py) | Python equivalent of `overlaps_and_memory.rs` showing `DropReason.Redundant` and `compact_memory` | `./.venv/bin/python examples/overlaps_and_memory.py` |
 | [ogs/import_compile.py](./ogs/import_compile.py) | Prototype importer from an `OGS 1.1.0` schema to `ContextAtom` values, compiled under a token budget | `./.venv/bin/python examples/ogs/import_compile.py examples/ogs/movies.json 260` |
 
 ## Rust
@@ -60,6 +61,16 @@ Memory write approved=True (PV=3.322 vs cost=1.200)
 ```
 
 These are the same selection, drops, token counts and memory decision as the Rust quickstart, printed in Python form.
+
+```bash
+./.venv/bin/python examples/overlaps_and_memory.py
+```
+
+```text
+no overlap penalty:   selected=['refund_policy_v1', 'refund_policy_v2', 'shipping_faq'] utility=14.50
+with overlap penalty: selected=['refund_policy_v1', 'shipping_faq'] utility=9.00 dropped={'refund_policy_v2': DropReason.Redundant}
+memory: retained=['user_prefers_metric'] evicted=['old_ticket_thread', 'api_key_rotation_steps', 'one_off_debug_log'] used_tokens=40 net_value=0.736 implied_lambda=0.0147
+```
 
 ## Ontology Graph Specification files
 
