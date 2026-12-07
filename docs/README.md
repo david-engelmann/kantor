@@ -32,5 +32,6 @@ These primary evaluation records document the schema assessment, live store inte
 | [ogs-assessment.md](./ogs-assessment.md) | Assessment of Neo4j `ontology-graph-spec` `1.1.0`, mapping table to `ContextAtom` closures, worked `movies.json` and `agent-economy.json` schemas, and scope boundaries |
 | [ogs-a1-interop.md](./ogs-a1-interop.md) | Interop record testing `movies.json` and `agent-economy.json` against Relate `v1.4.0` (`db.ontology.*` constraint enforcement and read-only MCP schema queries) |
 | [ogs-a2-g3.md](./ogs-a2-g3.md) | `GLiNER2.5` extraction evaluation (`A2`) and pipeline comparison (`G3`) against Cognee, LightRAG, and Personalized PageRank over a 12-document gold corpus |
+| [math.md](./math.md) | Formal equations, decision rules, and theoretical guarantees |
 
 Running `cargo doc --no-deps -p kantor --open` builds the full Rust API reference locally from source comments.

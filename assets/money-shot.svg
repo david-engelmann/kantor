@@ -1,69 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="kantor 3-hop context compiler money shot">
-  <style>
-    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  </style>
-  <rect width="960" height="440" rx="16" fill="#0B0F17" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="28" y="35" fill="#F8FAFC" class="sans" font-size="16" font-weight="700">kantor: 3-Hop Graph Compiler: 100.3% Utility @ 19.0% Cost</text>
-  <rect x="734" y="16" width="198" height="26" rx="13" fill="#451A03" stroke="#F59E0B" stroke-width="1"/>
-  <text x="833" y="33" text-anchor="middle" fill="#FCD34D" class="mono" font-size="11" font-weight="700">2.90x TOP-K · 100% SHIELD</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 480" width="1120" height="480" role="img" aria-label="kantor token cost and utility retention">
+  <rect width="1120" height="480" rx="16" fill="#0B1120"/>
+  <text x="28" y="38" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="20" font-weight="700">kantor: Same Answer Quality in 81% Fewer Effective Tokens</text>
+  <text x="28" y="61" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13">50 three-hop knowledge-graph workloads with a 4,000-token budget (benchmarks/results/latest.json)</text>
+  <rect x="943" y="20" width="149" height="32" rx="16" fill="#0C4A6E" fill-opacity="0.55" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="1017.5" y="40" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="0.4">-81% TOKEN COST</text>
 
-  <!-- Left Card: Pareto Frontier -->
-  <rect x="24" y="54" width="446" height="362" rx="12" fill="#111827" stroke="#1F2937"/>
-  <text x="44" y="80" fill="#E2E8F0" class="sans" font-size="12.5" font-weight="600">Cost-Utility Pareto Space (50 3-Hop Graph Workloads)</text>
-  <line x1="70" y1="345" x2="440" y2="345" stroke="#334155" stroke-width="1.2"/>
-  <line x1="70" y1="105" x2="70" y2="345" stroke="#334155" stroke-width="1.2"/>
+  <rect x="28" y="84" width="520" height="368" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.2"/>
+  <text x="50" y="114" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="15" font-weight="700">Effective Token Cost (Lower Is Better)</text>
 
-  <line x1="131.7" y1="143.1" x2="394.4" y2="143.7" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <text x="50" y="165" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="700">kantor</text>
+  <text x="50" y="181" fill="#64748B" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="11">Deps + overlap pricing</text>
+  <rect x="195" y="154" width="216" height="24" rx="5" fill="#1E293B" fill-opacity="0.55"/>
+  <rect x="195" y="154" width="38.2" height="24" rx="5" fill="#10B981"/>
+  <text x="243.2" y="170" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">2,740 tok</text>
+  <text x="195" y="193" fill="#6EE7B7" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="11.5">100% untrusted chunks blocked; -81% cost vs full dump</text>
+  <text x="50" y="247" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="600">Naive Top-K</text>
+  <text x="50" y="263" fill="#64748B" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="11">Pick highest scores</text>
+  <rect x="195" y="236" width="216" height="24" rx="5" fill="#1E293B" fill-opacity="0.55"/>
+  <rect x="195" y="236" width="58.8" height="24" rx="5" fill="#F59E0B"/>
+  <text x="263.8" y="252" fill="#F59E0B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">4,218 tok</text>
+  <text x="195" y="275" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="11.5">84.3% blocked; wastes budget on duplicate chunks</text>
+  <text x="50" y="329" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="600">Full 3-Hop Dump</text>
+  <text x="50" y="345" fill="#64748B" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="11">Pass everything</text>
+  <rect x="195" y="318" width="216" height="24" rx="5" fill="#1E293B" fill-opacity="0.55"/>
+  <rect x="195" y="318" width="200.9" height="24" rx="5" fill="#EF4444"/>
+  <text x="405.9" y="334" fill="#FCA5A5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">14,416 tok</text>
+  <text x="195" y="357" fill="#FCA5A5" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="11.5">0% blocked; explodes context window (3.6x over budget)</text>
+  <rect x="572" y="84" width="520" height="368" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.2"/>
+  <text x="594" y="114" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="15" font-weight="700">Useful Information Retained (Higher Is Better)</text>
 
-  <circle cx="164.9" cy="275.3" r="8" fill="#EF4444"/>
-  <text x="178" y="273" fill="#FCA5A5" class="sans" font-size="12" font-weight="600">Naive Top-K (≤4k)</text>
-  <text x="178" y="289" fill="#94A3B8" class="mono" font-size="10">Eff: 4,218 · Util: 15.16 (broken deps)</text>
-
-  <circle cx="394.4" cy="143.7" r="8" fill="#64748B"/>
-  <text x="386" y="172" text-anchor="end" fill="#CBD5E1" class="sans" font-size="12" font-weight="600">Full 3-Hop Dump</text>
-  <text x="386" y="188" text-anchor="end" fill="#94A3B8" class="mono" font-size="10">Eff: 14,417 · Util: 43.75</text>
-
-  <circle cx="131.7" cy="143.1" r="10" fill="#F59E0B" stroke="#FEF3C7" stroke-width="2"/>
-  <text x="148" y="116" fill="#FCD34D" class="sans" font-size="12.5" font-weight="700">kantor (Picard s-t λ*)</text>
-  <text x="148" y="132" fill="#6EE7B7" class="mono" font-size="10.5" font-weight="700">Eff: 2,740 (-81%) · Util: 43.88</text>
-
-  <text x="255" y="396" text-anchor="middle" fill="#94A3B8" class="sans" font-size="11">Effective Cache- &amp; Trust-Adjusted Token Cost (↓ cheaper)</text>
-
-  <!-- Right Card -->
-  <rect x="490" y="54" width="446" height="362" rx="12" fill="#111827" stroke="#1F2937"/>
-  <text x="510" y="80" fill="#E2E8F0" class="sans" font-size="12.5" font-weight="600">Compiler Guarantees &amp; Untrusted Noise Rejection</text>
-
-  <text x="514" y="122" fill="#CBD5E1" class="sans" font-size="12" font-weight="600">Untrusted External Distractors Rejected (12 per workload)</text>
-  <text x="514" y="154" fill="#FCD34D" class="mono" font-size="12" font-weight="700">kantor</text>
-  <rect x="628" y="140" width="232" height="18" rx="3" fill="#10B981"/>
-  <text x="868" y="154" fill="#6EE7B7" class="mono" font-size="11" font-weight="700">100.0%</text>
-
-  <text x="514" y="186" fill="#CBD5E1" class="mono" font-size="12">Naive Top-K</text>
-  <rect x="628" y="172" width="196" height="18" rx="3" fill="#475569"/>
-  <text x="832" y="186" fill="#CBD5E1" class="mono" font-size="11">84.3%</text>
-
-  <text x="514" y="218" fill="#FCA5A5" class="mono" font-size="12">Full 3-Hop</text>
-  <rect x="628" y="204" width="4" height="18" rx="2" fill="#EF4444"/>
-  <text x="640" y="218" fill="#FCA5A5" class="mono" font-size="11">0.0% (all spam admitted)</text>
-
-  <line x1="514" y1="246" x2="914" y2="246" stroke="#1F2937" stroke-width="1.5"/>
-  <text x="514" y="274" fill="#E2E8F0" class="sans" font-size="12" font-weight="600">Compiled Prompt Layout Invariants</text>
-  <rect x="514" y="290" width="132" height="44" rx="6" fill="#451A03" stroke="#F59E0B"/>
-  <text x="580" y="310" text-anchor="middle" fill="#FCD34D" class="mono" font-size="11" font-weight="700">1. Cached Prefix</text>
-  <text x="580" y="325" text-anchor="middle" fill="#FDE68A" class="mono" font-size="9">0.1x KV-cache cost</text>
-
-  <text x="656" y="317" fill="#64748B" class="mono" font-size="14">→</text>
-
-  <rect x="674" y="290" width="122" height="44" rx="6" fill="#0C4A6E" stroke="#38BDF8"/>
-  <text x="735" y="310" text-anchor="middle" fill="#7DD3FC" class="mono" font-size="11" font-weight="700">2. Picard s-t Cut</text>
-  <text x="735" y="325" text-anchor="middle" fill="#BAE6FD" class="mono" font-size="9">Exact DAG closure</text>
-
-  <text x="804" y="317" fill="#64748B" class="mono" font-size="14">→</text>
-
-  <rect x="822" y="290" width="92" height="44" rx="6" fill="#064E3B" stroke="#10B981"/>
-  <text x="868" y="310" text-anchor="middle" fill="#6EE7B7" class="mono" font-size="11" font-weight="700">3. Write PV</text>
-  <text x="868" y="325" text-anchor="middle" fill="#A7F3D0" class="mono" font-size="9">PV &gt; λ·w_tok</text>
-
-  <text x="514" y="394" fill="#94A3B8" class="sans" font-size="11">Picard Dinic s-t min-cut + parametric λ* solves optimal closure ≤ budget</text>
+  <line x1="618" y1="360.0" x2="1068" y2="360.0" stroke="#1E293B" stroke-width="1"/>
+  <text x="610" y="364.0" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">0</text>
+  <line x1="618" y1="267.7" x2="1068" y2="267.7" stroke="#1E293B" stroke-width="1"/>
+  <text x="610" y="271.7" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">25</text>
+  <line x1="618" y1="175.4" x2="1068" y2="175.4" stroke="#1E293B" stroke-width="1"/>
+  <text x="610" y="179.4" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">50</text>
+  <line x1="618" y1="360" x2="1068" y2="360" stroke="#334155" stroke-width="1.5"/>
+  <rect x="672.0" y="198.0" width="78" height="162.0" rx="6" fill="#10B981"/>
+  <text x="711.0" y="172.0" text-anchor="middle" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700">43.9</text>
+  <text x="711.0" y="189.0" text-anchor="middle" fill="#6EE7B7" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">inside 4k limit</text>
+  <text x="711.0" y="382" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="700">kantor</text>
+  <rect x="804.0" y="198.5" width="78" height="161.5" rx="6" fill="#64748B"/>
+  <text x="843.0" y="172.5" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700">43.8</text>
+  <text x="843.0" y="189.5" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">5.3x higher cost</text>
+  <text x="843.0" y="382" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="600">Full 3-Hop Dump</text>
+  <rect x="936.0" y="304.0" width="78" height="56.0" rx="6" fill="#EF4444"/>
+  <text x="975.0" y="278.0" text-anchor="middle" fill="#FCA5A5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700">15.2</text>
+  <text x="975.0" y="295.0" text-anchor="middle" fill="#FCA5A5" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">breaks dep chains</text>
+  <text x="975.0" y="382" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="600">Naive Top-K</text>
+  <text x="594" y="428" fill="#F59E0B" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Caveat (scalepan R1/S3): ties value/token greedy when chunks have no overlap.</text>
 </svg>
