@@ -1,6 +1,6 @@
 <div align="center">
 
-![kantor: Shadow-Price Context & Graph Compiler](./assets/banner.jpg)
+![kantor, token-budgeted context packing with dependency and duplicate control](./assets/banner.jpg)
 
 # kantor
 
@@ -61,14 +61,14 @@ Write approved=true PV=3.322 cost=1.200 net=+2.122
 ```python
 from kantor import ContextAtom, ContextCompiler, TrustTier
 
-compiler = ContextCompiler(shadow_price=0.0085, cache_discount=0.10, untrusted_surcharge=1.60)
+compiler = ContextCompiler(shadow_price=0.01, cache_discount=0.1, untrusted_surcharge=1.5, rot_threshold=3_000, rot_rate=1.2)
 atoms = [
-    ContextAtom("sys_core", tokens=600, expected_gain=4.5, is_cached_prefix=True, trust_tier=TrustTier.Trusted),
-    ContextAtom("hop1_entity", tokens=160, expected_gain=9.0, hop_depth=1, dependencies=["sys_core"]),
-    ContextAtom("web_spam", tokens=280, expected_gain=14.0, trust_tier=TrustTier.ExternalUntrusted),
+    ContextAtom("sys_core", tokens=500, expected_gain=4.0, cache_prefix_group="system", is_cached_prefix=True, trust_tier=TrustTier.Trusted),
+    ContextAtom("entity_hop1", tokens=150, expected_gain=9.0, hop_depth=1, branching_factor=2.5, dependencies=["sys_core"]),
+    ContextAtom("web_spam", tokens=250, expected_gain=2.0, hop_depth=2, branching_factor=3.0, trust_tier=TrustTier.ExternalUntrusted),
 ]
-packet = compiler.compile(atoms, budget_tokens=4_000)
-print(packet.selected_ids, packet.effective_tokens)
+packet = compiler.compile(atoms, budget_tokens=2_000)
+print(packet.selected_ids, packet.dropped, packet.effective_tokens)
 ```
 
 <details>

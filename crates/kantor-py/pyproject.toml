@@ -5,12 +5,12 @@ build-backend = "maturin"
 [project]
 name = "kantor"
 version = "0.4.0"
-description = "Write-read shadow-price context and knowledge-graph prompt compiler"
+description = "Pack the highest-value context into an agent's token budget while cutting duplicates and broken dependencies"
 readme = "../../README.md"
 requires-python = ">=3.9"
 license = { file = "../../LICENSE" }
 authors = [{ name = "David Engelmann" }]
-keywords = ["context-engineering", "rag", "knowledge-graph", "lagrangian", "agent-economics"]
+keywords = ["ai-agents", "rag", "context-packing", "knowledge-graph", "deduplication"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

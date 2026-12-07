@@ -6,9 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 documentation = "https://docs.rs/kantor"
-description = "Write-read shadow-price context and knowledge-graph prompt compiler"
+description = "Pack the highest-value context into an agent's token budget while cutting duplicates and broken dependencies"
 readme = "../../README.md"
-keywords = ["context-compilation", "lagrangian", "knapsack", "knowledge-graph", "economics"]
+keywords = ["ai-agents", "rag", "context-packing", "knowledge-graph", "deduplication"]
 categories = ["algorithms", "mathematics", "science"]
 
 [dependencies]

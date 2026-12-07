@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Python bindings for kantor shadow-price context compiler"
+description = "Python bindings for kantor: pack the highest-value context into an agent's token budget while cutting duplicates and broken dependencies"
 publish = false
 
 [lib]
