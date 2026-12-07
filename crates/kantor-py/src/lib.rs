@@ -662,6 +662,15 @@ impl PyContextCompiler {
         let from_bytes = cls.getattr("from_bytes")?.unbind();
         Ok((from_bytes, (self.to_bytes(py),)))
     }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "ContextCompiler(shadow_price={}, cache_discount={}, untrusted_surcharge={})",
+            self.inner.shadow_price(),
+            self.inner.cache_discount(),
+            self.inner.untrusted_surcharge(),
+        )
+    }
 }
 
 #[pymodule]

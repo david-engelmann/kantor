@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Launch-readiness packaging & polish: `crates/kantor/LICENSE` for clean `.crate` archives, Python package `__version__`, live CI badge in `README.md`, automated GitHub Release artifact upload in `release.yml`, `__repr__` across stateful Python classes.
 - Upgraded `kantor-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference, `docs/how-it-works.md`, `examples/overlaps_and_memory.py`, and refreshed `assets/demo.svg` via `docs/demo/capture.py`.
 
 ### Added

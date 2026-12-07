@@ -13,6 +13,8 @@ __all__ = [
     "WriteDecision",
 ]
 
+__version__: str
+
 @final
 class TrustTier:
     Trusted: TrustTier

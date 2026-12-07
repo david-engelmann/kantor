@@ -319,3 +319,8 @@ def test_budget_identity_python() -> None:
         assert p.raw_tokens <= budget
         assert p.total_utility >= prev - 1e-9
         prev = p.total_utility
+
+def test_version_and_repr() -> None:
+    import kantor
+    assert kantor.__version__ == "0.4.0"
+    assert "ContextCompiler(" in repr(kantor.ContextCompiler(0.01))
