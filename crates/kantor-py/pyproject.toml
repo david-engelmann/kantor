@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "kantor"
 version = "0.4.0"
-description = "Pack the highest-value context into an agent's token budget while cutting duplicates and broken dependencies"
+description = "Pack the highest-value chunks into an LLM context budget"
 readme = "../../README.md"
 requires-python = ">=3.9"
 license = { file = "../../LICENSE" }
