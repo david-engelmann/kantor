@@ -9,6 +9,7 @@
 [![CI](https://github.com/david-engelmann/kantor/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/kantor/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/kantor?style=flat-square&color=F59E0B)](https://crates.io/crates/kantor)
 [![docs.rs](https://img.shields.io/docsrs/kantor?style=flat-square)](https://docs.rs/kantor)
+[![PyPI](https://img.shields.io/pypi/v/kantor?style=flat-square&color=3776AB)](https://pypi.org/project/kantor/)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/kantor-py/pyproject.toml)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/kantor/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
@@ -97,7 +98,11 @@ kantor = "0.4"
 
 **Python 3.9+** (`crates/kantor-py`):
 
-Prebuilt wheels for Linux (`x86_64`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x64`) are attached to [GitHub Releases](https://github.com/david-engelmann/kantor/releases/latest). Or build from source:
+```sh
+pip install kantor
+```
+
+Prebuilt wheels for Linux (`x86_64`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x64`) are also attached to [GitHub Releases](https://github.com/david-engelmann/kantor/releases/latest). Or build from source:
 
 ```sh
 python3 -m venv .venv
