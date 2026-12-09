@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "kantor"
-version = "0.4.0"
+version = "0.4.1"
 description = "Pack high-value chunks into an LLM context budget using shadow pricing, dependency closure, and deduplication"
 readme = "../../README.md"
 requires-python = ">=3.9"

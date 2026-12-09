@@ -6,6 +6,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 documentation = "https://docs.rs/kantor"
+homepage = "https://github.com/david-engelmann/kantor"
 description = "Pack high-value chunks into an LLM context budget using shadow pricing, dependency closure, and deduplication"
 readme = "../../README.md"
 keywords = ["ai-agents", "rag", "context-packing", "knowledge-graph", "deduplication"]

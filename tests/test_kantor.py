@@ -322,5 +322,5 @@ def test_budget_identity_python() -> None:
 
 def test_version_and_repr() -> None:
     import kantor
-    assert kantor.__version__ == "0.4.0"
+    assert kantor.__version__ == "0.4.1"
     assert "ContextCompiler(" in repr(kantor.ContextCompiler(0.01))

@@ -1,6 +1,6 @@
 <div align="center">
 
-![kantor, token-budgeted context packing with dependency and duplicate control](./assets/banner.jpg)
+![kantor, token-budgeted context packing with dependency and duplicate control](https://raw.githubusercontent.com/david-engelmann/kantor/main/assets/banner.jpg)
 
 # kantor
 
@@ -10,9 +10,9 @@
 [![crates.io](https://img.shields.io/crates/v/kantor?style=flat-square&color=F59E0B)](https://crates.io/crates/kantor)
 [![docs.rs](https://img.shields.io/docsrs/kantor?style=flat-square)](https://docs.rs/kantor)
 [![PyPI](https://img.shields.io/pypi/v/kantor?style=flat-square&color=3776AB)](https://pypi.org/project/kantor/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/kantor-py/pyproject.toml)
-[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/kantor/src/lib.rs)
-[![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://github.com/david-engelmann/kantor/blob/main/crates/kantor-py/pyproject.toml)
+[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](https://github.com/david-engelmann/kantor/blob/main/crates/kantor/src/lib.rs)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](https://github.com/david-engelmann/kantor/blob/main/LICENSE)
 
 [**The Problem**](#the-problem) · [**Did It Work?**](#did-it-actually-work) · [**Quickstart**](#30-second-quickstart) · [**Docs**](#install--docs)
 
@@ -30,7 +30,7 @@ Naive Top-K retrieval ranks chunks purely by individual similarity score: it fil
 
 **Yes when chunks have dependencies or duplicates (-81% effective tokens at full quality); ties simple density-greedy on plain independent chunks.**
 
-![kantor token cost and utility retention](./assets/money-shot.svg)
+![kantor token cost and utility retention](https://raw.githubusercontent.com/david-engelmann/kantor/main/assets/money-shot.svg)
 
 | Context Compiler (50 workloads, 4,000-tok budget) | Effective Tokens | Useful Info Retained | Untrusted Chunks Blocked |
 | :--- | :--- | :--- | :--- |
@@ -77,7 +77,7 @@ print(packet.selected_ids, packet.dropped, packet.effective_tokens)
 <details>
 <summary>Terminal session recording</summary>
 
-![kantor live terminal session](./assets/demo.svg)
+![kantor live terminal session](https://raw.githubusercontent.com/david-engelmann/kantor/main/assets/demo.svg)
 
 </details>
 
@@ -111,10 +111,10 @@ python3 -m venv .venv
 ```
 
 **Documentation:**
-- [How it works](./docs/how-it-works.md): Prefix cache discounts, dependency closure, and overlap penalties
-- [Math spec](./docs/math.md): Lagrangian shadow price, depth decay, and write amortization
-- [API reference](./docs/api.md): ContextCompiler, OverlapPair, and memory-write gate APIs
-- [Ontology graph spec & benchmark JSON](./docs/ontology-graph-spec.md): Graph chunk schema and benchmark numbers
+- [How it works](https://github.com/david-engelmann/kantor/blob/main/docs/how-it-works.md): Prefix cache discounts, dependency closure, and overlap penalties
+- [Math spec](https://github.com/david-engelmann/kantor/blob/main/docs/math.md): Lagrangian shadow price, depth decay, and write amortization
+- [API reference](https://github.com/david-engelmann/kantor/blob/main/docs/api.md): ContextCompiler, OverlapPair, and memory-write gate APIs
+- [Ontology graph spec & benchmark JSON](https://github.com/david-engelmann/kantor/blob/main/docs/ontology-graph-spec.md): Graph chunk schema and benchmark numbers
 
 ## The Agent Economics Suite
 
@@ -135,4 +135,4 @@ python3 -m venv .venv
 
 ## License
 
-MIT. Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).
+MIT. Copyright (c) 2026 David Engelmann. See [LICENSE](https://github.com/david-engelmann/kantor/blob/main/LICENSE).
