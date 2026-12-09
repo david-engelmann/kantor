@@ -2,6 +2,13 @@
 
 This folder documents the `kantor` crate, its Python bindings, and its Neo4j Ontology Graph Specification (`OGS`) integration and evaluation records. Every user page names the functions in [`crates/kantor/src/lib.rs`](../crates/kantor/src/lib.rs) that implement each step.
 
+## Install
+
+```sh
+pip install kantor   # Python 3.9+ (prebuilt wheels)
+cargo add kantor   # Rust
+```
+
 ## User documentation
 
 | Page | What it covers |

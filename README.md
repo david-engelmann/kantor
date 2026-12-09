@@ -44,6 +44,11 @@ Naive Top-K retrieval ranks chunks purely by individual similarity score: it fil
 
 ## 30-Second Quickstart
 
+```sh
+pip install kantor   # Python 3.9+ (prebuilt wheels)
+cargo add kantor   # Rust
+```
+
 **Rust:**
 
 ```sh

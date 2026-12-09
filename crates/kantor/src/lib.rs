@@ -9,6 +9,14 @@
 //! untrusted-source surcharges, context-rot decay, prefix-stable topological ordering, and
 //! write-side / compaction memory amortization.
 //!
+//! # Install
+//!
+//! ```sh
+//! cargo add kantor
+//! ```
+//!
+//! Python bindings are available via `pip install kantor` (`import kantor`).
+//!
 //! # Quickstart
 //!
 //! ```rust
