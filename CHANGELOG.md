@@ -5,6 +5,12 @@ All notable changes to `kantor` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-12-10
+
+### Changed
+- Updated `README.md` (`Did It Actually Work`) and `assets/money-shot.svg` with strong-baseline `scalepan` v0.5 margins, multi-seed spreads, and honest verdicts.
+- Removed the redundant `package.homepage` key from `crates/kantor/Cargo.toml` to eliminate the Cargo manifest warning.
+
 ## [Unreleased]
 
 ### Changed
@@ -22,12 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (209 s, PPR 4/6 typed over its raw graph), with HippoRAG's
   Personalized PageRank as the common query-side reference.
   Artifacts under examples/ogs (a2-*, g3_*).
-- Phase 1 correctness hardening (brief §5, gates G1–G4):
+- Phase 1 correctness hardening (brief §5, gates G1-G4):
   `crates/kantor/tests/phase1_oracles.rs` (8 tests) checks the
   dependency-closure selection against brute-force enumeration
-  of all closed subsets (n <= 12) — the engine's net objective
+  of all closed subsets (n <= 12) - the engine's net objective
   equals the brute-force optimum on 300 random DAG instances
-  with cache discounts and untrusted surcharges active — plus
+  with cache discounts and untrusted surcharges active - plus
   full raw/effective/cache-savings accounting identities, budget
   feasibility with gain monotonicity across a budget ladder, the
   overlap path's closure and accounting with the empty-overlaps
@@ -138,7 +144,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Exact Picard (1976) maximum-weight dependency-closure solver via Dinic's $s$-$t$ min-cut + parametric bisection, capturing shared-root multi-leaf synergies missed by single-node greedy heuristics.
-- Amortized $O(1)$ incremental ancestor residual maintenance (`~25x–40x` faster Lagrangian compilation) and `compile_batch` with Python GIL release (`py.allow_threads`).
+- Amortized $O(1)$ incremental ancestor residual maintenance (`~25x-40x` faster Lagrangian compilation) and `compile_batch` with Python GIL release (`py.allow_threads`).
 - Shadow-priced long-term memory compaction & eviction (`MemoryEntry`, `compact_memory -> CompactionPlan`).
 - Deterministic binary snapshots (`to_bytes` / `from_bytes` + `pickle` support).
 
