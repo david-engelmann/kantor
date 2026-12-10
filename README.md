@@ -28,19 +28,21 @@ Naive Top-K retrieval ranks chunks purely by individual similarity score: it fil
 
 ## Did It Actually Work?
 
-**Yes when chunks have dependencies or duplicates (-81% effective tokens at full quality); ties simple density-greedy on plain independent chunks.**
+**Verdict: Loss / tie against plain value-per-token density greedy when chunks are independent (`91.880` vs `91.895`, `-0.015`, `-0---`), and Win when chunks have overlap penalties (`77.824` vs `68.426`, `+9.40`, `+++++`).**
 
-![kantor token cost and utility retention](https://raw.githubusercontent.com/david-engelmann/kantor/main/assets/money-shot.svg)
+![kantor independent loss vs overlap win](https://raw.githubusercontent.com/david-engelmann/kantor/main/assets/money-shot.svg)
 
-| Context Compiler (50 workloads, 4,000-tok budget) | Effective Tokens | Useful Info Retained | Untrusted Chunks Blocked |
-| :--- | :--- | :--- | :--- |
-| **`kantor`** | **2,740** | **43.9** | **100.0%** |
-| Naive Top-K (`<= 4k`) | 4,218 | 15.2 | 84.3% |
-| Full 3-Hop Dump | 14,417 | 43.8 | 0.0% |
+In the pre-registered [`scalepan` v0.5 audit](https://github.com/david-engelmann/scalepan/blob/main/docs/results.md) (5 fixed SplitMix64 seeds x 300 rounds, 14 atoms, 1,200-token budget):
 
-**When it helps vs. when it does not:**
-- **Where it shines (`kantor` dedup & `scalepan` R1/S3):** When retrieved candidates contain overlapping clusters (`+15.93` utility gain on 8-way overlaps at penalty scale 0.5) or multi-hop parent dependencies, `kantor` beats Top-K and dense dumps handily.
-- **Where it adds nothing (`scalepan` Q11):** On clean independent chunks with zero overlap and zero dependencies, `kantor` essentially ties simple value-per-token greedy (`90.38` vs `90.40`). Use plain greedy if your chunks never overlap or depend on each other.
+| Context Regime (`BUDGET = 1200`, 5-seed mean) | `kantor` Utility | Density Greedy (`gain / tok`) | Margin (5-Seed Spread) | Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| **Independent chunks (`overlap = 0.0`)** | 91.880 | **91.895** | **`-0.015`** (`-0.023` to `+0.000`, `-0---`) | **Loss** (practical tie) |
+| **Overlapping cluster (`scale = 0.35`, 8 atoms)** | **77.824** | 68.426 | **`+9.40`** (`+8.97` to `+9.59`, `+++++`) | **Win** |
+| **Strict provider gain inflation (`scalepan` Q11)** | 87.41 | 87.41 | `~0` (shadow price tracks greedy) | Ties greedy |
+
+**When to use `kantor` vs plain greedy:**
+- **Plain RAG without overlap or dependencies -> use plain density greedy:** Sorting chunks by `gain / tokens` beats or ties `kantor` on all `5/5` seeds (`-0.015`) with far less machinery.
+- **Dense clusters & DAG dependencies -> use `kantor` (`S3` + `R1` + `v0.5`):** Once pairwise redundancy penalties or parent dependencies apply, `kantor` gains `+8.97` to `+9.59` on `5/5` seeds (`+15.93` at `scale=0.5` in `S3`).
 
 ## 30-Second Quickstart
 
